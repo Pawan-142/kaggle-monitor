@@ -51,7 +51,7 @@ export async function kaggleCall(method, body, account, fetchImpl = fetch) {
   }
   const code = typeof data?.code === 'number' ? data.code : 0;
   if (!res.ok || code >= 400) {
-    let msg = data?.message || `Kaggle returned ${res.status}`;
+    let msg = data?.message || data?.error?.message || `Kaggle returned ${res.status}`;
     if (res.status === 401 || code === 401) msg = 'Kaggle rejected the username or API key.';
     throw new KaggleError(msg, res.status >= 400 ? res.status : code);
   }

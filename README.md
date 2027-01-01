@@ -13,6 +13,10 @@ A phone-friendly web app (installable on Android) that shows your Kaggle noteboo
 
 Try it with sample data: open the app and tap **Try the demo first**, or add `?demo` to the address.
 
+## Quick test link (no deploy)
+
+https://pawan-142.github.io/kaggle-monitor/ serves `public/` from the `gh-pages` branch. There the app calls Kaggle straight from your browser (Kaggle allows this), so runs, quota and logs work with real data. Background alerts need the Cloudflare version below; on GitHub Pages alerts only show while the app is open. To update it, copy `public/` to the `gh-pages` branch.
+
 ## How it works
 
 - `public/` is the app (plain HTML, CSS, JS; no build step).

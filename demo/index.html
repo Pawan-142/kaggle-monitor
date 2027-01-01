@@ -187,15 +187,40 @@ details[open] summary { margin-bottom: 12px; }
 </head>
 <body>
   <div id="app">
-    <!-- Sign-in screen -->
+    <!-- App login -->
+    <section id="lock" class="screen" hidden>
+      <div class="brand">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB4bWxuczpjMnBhPSJodHRwOi8vYzJwYS5vcmcvbWFuaWZlc3QiPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSIjMjBiZWZmIi8+PHBhdGggZD0iTTg2IDMwMGg3Nmw0NC0xMDggNjAgMTkwIDUwLTEzNiAzMCA1NGg4MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48bWV0YWRhdGE+PGMycGE6bWFuaWZlc3Q+QUFBV2dtcDFiV0lBQUFBZWFuVnRaR015Y0dFQUVRQVFnQUFBcWdBNG0zRURZekp3WVFBQUFCWmNhblZ0WWdBQUFFZHFkVzFrWXpKdFlRQVJBQkNBQUFDcUFEaWJjUU4xY200Nll6SndZVHBsTTJWaU1UTmxNaTAxTjJOaUxUUmlaall0WVRBNU5TMDNPR1UxWVRBM056RmtPVGNBQUFBRGwycDFiV0lBQUFBcGFuVnRaR015WVhNQUVRQVFnQUFBcWdBNG0zRURZekp3WVM1aGMzTmxjblJwYjI1ekFBQUFBTHhxZFcxaUFBQUFSR3AxYldSalltOXlBQkVBRUlBQUFLb0FPSnR4RTJNeWNHRXVhVzVuY21Wa2FXVnVkQzUyTXdBQUFBQVlZekp6YUhZY0xYVWJuRUIvdTFadE52YW5rTVlBQUFCd1kySnZjcU5wWkdNNlptOXliV0YwYldsdFlXZGxMM04yWnl0NGJXeHFhVzV6ZEdGdVkyVkpSSGdzZUcxd09tbHBaRHBqTkRkbE5qSTFOUzAyTlRsbUxUUTJZalF0WW1RNE55MHhORGs0Tm1RM1lUVTBNamxzY21Wc1lYUnBiMjV6YUdsd2FIQmhjbVZ1ZEU5bUFBQUI0bXAxYldJQUFBQkJhblZ0WkdOaWIzSUFFUUFRZ0FBQXFnQTRtM0VUWXpKd1lTNWhZM1JwYjI1ekxuWXlBQUFBQUJoak1uTm9sQXV1UitaOHFFWUFQSmZsWXQyZUpRQUFBWmxqWW05eW9tZGhZM1JwYjI1emdxSm1ZV04wYVc5dWEyTXljR0V1YjNCbGJtVmthbkJoY21GdFpYUmxjbk9oYTJsdVozSmxaR2xsYm5SemdhSmpkWEpzZUMxelpXeG1JMnAxYldKbVBXTXljR0V1WVhOelpYSjBhVzl1Y3k5ak1uQmhMbWx1WjNKbFpHbGxiblF1ZGpOa2FHRnphRmdnR0luTktkaDhQNUFMQ04wYnVZOUQvWXIrVFZINldTVXRVZDZSTjF5Yml4aWtabUZqZEdsdmJuZ2RZMjl0TG1GdWRHaHliM0JwWXk1amJHRjFaR1V1Y0hKdmRtbGtaV1JxY0dGeVlXMWxkR1Z5YzZGNEgyTnZiUzVoYm5Sb2NtOXdhV011YjNKcFoybHVMV052Ym1acFpHVnVZMlZuZFc1cmJtOTNibXRrWlhOamNtbHdkR2x2Ym5obVEyeGhkV1JsSUhCeWIzWnBaR1ZrSUhSb2FYTWdabWxzWlNCaGRDQjBhR1VnY21WeGRXVnpkQ0J2WmlCaElIVnpaWElnWVc1a0lHMWhlU0JvWVhabElHTnlaV0YwWldRZ2IzSWdiVzlrYVdacFpXUWdkR2hsSUdacGJHVWdZMjl1ZEdWdWRITXViWE52Wm5SM1lYSmxRV2RsYm5TaFpHNWhiV1ZtUTJ4aGRXUmxjbUZzYkVGamRHbHZibk5KYm1Oc2RXUmxaUFVBQUFESWFuVnRZZ0FBQUVCcWRXMWtZMkp2Y2dBUkFCQ0FBQUNxQURpYmNSTmpNbkJoTG1oaGMyZ3VaR0YwWVFBQUFBQVlZekp6YUxVamVsQ1hTNGV4YzhZUlVJcjNEK3dBQUFDQVkySnZjcVZqWVd4blpuTm9ZVEkxTm1Od1lXUk1BQUFBQUFBQUFBQUFBQUFBWkdoaGMyaFlJTnZsWGUrQlVGdjQ0RjNoSThmMmlUZWhWR3JQeGx1VXQ2YjJFdVM1bXZ6M1pHNWhiV1Z1YW5WdFltWWdiV0Z1YVdabGMzUnFaWGhqYkhWemFXOXVjNEdpWlhOMFlYSjBHUUZFWm14bGJtZDBhQmtlQkFBQUFqNXFkVzFpQUFBQUoycDFiV1JqTW1Oc0FCRUFFSUFBQUtvQU9KdHhBMk15Y0dFdVkyeGhhVzB1ZGpJQUFBQUNEMk5pYjNLbFkyRnNaMlp6YUdFeU5UWnBjMmxuYm1GMGRYSmxlRTF6Wld4bUkycDFiV0ptUFM5ak1uQmhMM1Z5Ympwak1uQmhPbVV6WldJeE0yVXlMVFUzWTJJdE5HSm1OaTFoTURrMUxUYzRaVFZoTURjM01XUTVOeTlqTW5CaExuTnBaMjVoZEhWeVpXcHBibk4wWVc1alpVbEVlQ3g0YlhBNmFXbGtPbVZtTnpFMVptTTBMV0ZpWXpBdE5EVm1aQzA1TURkbUxUZ3lOalExTldVM05HUTBaSEpqY21WaGRHVmtYMkZ6YzJWeWRHbHZibk9Eb21OMWNteDRMWE5sYkdZamFuVnRZbVk5WXpKd1lTNWhjM05sY25ScGIyNXpMMk15Y0dFdWFXNW5jbVZrYVdWdWRDNTJNMlJvWVhOb1dDQVlpYzBwMkh3L2tBc0kzUnU1ajBQOWl2NU5VZnBaSlMxUjNwRTNYSnVMR0tKamRYSnNlQ3B6Wld4bUkycDFiV0ptUFdNeWNHRXVZWE56WlhKMGFXOXVjeTlqTW5CaExtRmpkR2x2Ym5NdWRqSmthR0Z6YUZnZ0JFK1FzaXU1d0lodEtUWTZZcVhVZVdwcWxmZDdxR0lwRVJRQmxEM2ZrZVNpWTNWeWJIZ3BjMlZzWmlOcWRXMWlaajFqTW5CaExtRnpjMlZ5ZEdsdmJuTXZZekp3WVM1b1lYTm9MbVJoZEdGa2FHRnphRmdnak1KbnhJMkJ6czVKT0tBZ2VybmhTczRHeXYwNFdGc1BDdkpkUXR6bEszTjBZMnhoYVcxZloyVnVaWEpoZEc5eVgybHVabStqWkc1aGJXVnZRVzUwYUhKdmNHbGpJRVpwYkdWelozWmxjbk5wYjI1bE1TNHdMakJyYzNCbFkxWmxjbk5wYjI1bE1pNDBMakFBQUJBNGFuVnRZZ0FBQUNocWRXMWtZekpqY3dBUkFCQ0FBQUNxQURpYmNRTmpNbkJoTG5OcFoyNWhkSFZ5WlFBQUFCQUlZMkp2Y3RLRVdRSVNvZ0VtR0NGWkFnb3dnZ0lHTUlJQmphQURBZ0VDQWhSQTVhQUs3c0k1MEw2NGcvb0dRZ1U5WjFVVEFEQUtCZ2dxaGtqT1BRUURBekJKTVJjd0ZRWURWUVFLRXc1QmJuUm9jbTl3YVdNc0lGQkNRekV1TUN3R0ExVUVBeE1sUVc1MGFISnZjR2xqSUVOdmJuUmxiblFnUTNKbFpHVnVkR2xoYkhNZ1VtOXZkQ0JEUVRBZUZ3MHlOakE0TURjeE9EUXpOVFphRncweU9EQTRNRFl4T1RRek5UWmFNRVF4RnpBVkJnTlZCQW9URGtGdWRHaHliM0JwWXl3Z1VFSkRNU2t3SndZRFZRUURFeUJCYm5Sb2NtOXdhV01nUTJ4aGRXUmxJRU52Ym5SbGJuUWdVMmxuYm1sdVp6QlpNQk1HQnlxR1NNNDlBZ0VHQ0NxR1NNNDlBd0VIQTBJQUJKaDZDbXZMVUJnRkZOVTB2VUtsT1Z0RTZkamQxN0w1U3V3WDBMZW1GaXNCTTNka2QvM2N5anhGQTNRbzVTNDZmWDAvaWhZMFZaN21mYjlLRjcwM3Q1T2pXREJXTUE0R0ExVWREd0VCL3dRRUF3SUhnREFWQmdOVkhTVUVEakFNQmdvckJnRUVBWVBvWGdJQk1Bd0dBMVVkRXdFQi93UUNNQUF3SHdZRFZSMGpCQmd3Rm9BVXpsSGlCSUZPWkZzaitPUEV6NW8rbk1IWFhNSXdDZ1lJS29aSXpqMEVBd01EWndBd1pBSXdNWE1kRko0QmV0TExWWTdPUnVFOW5vcWJiQVpPWm4vYUFyWHlUd0ZBWmZLclB6eEYydlBvSk5mMStVQ2RnMVhHQWpCd1gxemQ5V0dxWWtxbUw1U0ZxdzFReVNqcjF6SmZwSk05KzFyZER3U1BMTU9QT2pLdWlYam9VL3BVVWVHOVJ3bWhZM0JoWkZrTm5nQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBUFpZUUpSb2Y2OTBQUXZlWkpEdzl0dVd1MzVnUStvK1VmVnU1Mk5MTkdzajIzYzc3aVRWdjE2Y0FuVjgzSnRSU09IN01Cb0dWUHZwY2g5eEhWU0dFMVVxZXlrPTwvYzJwYTptYW5pZmVzdD48L21ldGFkYXRhPjwvc3ZnPgo=" alt="" width="56" height="56" />
+        <h1 id="lock-title">Kaggle Monitor</h1>
+        <p class="muted" id="lock-sub">Sign in to see your runs.</p>
+      </div>
+      <form id="lock-form" class="card form" autocomplete="off">
+        <label id="lock-name-wrap">Your name
+          <input id="lock-name" type="text" autocomplete="username" autocapitalize="words" placeholder="e.g. Pawan" />
+        </label>
+        <label>Password
+          <span class="key-wrap"><input id="lock-pass" type="password" autocomplete="current-password" required minlength="6" /><button type="button" class="icon-btn" data-toggle-pass="lock-pass">Show</button></span>
+        </label>
+        <label id="lock-pass2-wrap">Confirm password
+          <input id="lock-pass2" type="password" autocomplete="new-password" minlength="6" />
+        </label>
+        <label class="row"><span>Keep me signed in on this phone</span><input id="lock-keep" type="checkbox" /></label>
+        <p class="err" id="lock-err" hidden></p>
+        <button class="btn primary" type="submit" id="lock-submit">Sign in</button>
+        <p class="help" id="lock-help"></p>
+      </form>
+      <button id="lock-reset" class="link-btn" type="button" hidden>Forgot password? Reset the app</button>
+      <button id="try-demo" class="link-btn" type="button">Try the demo first</button>
+    </section>
+
+    <!-- First Kaggle account -->
     <section id="login" class="screen" hidden>
       <div class="brand">
         <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB4bWxuczpjMnBhPSJodHRwOi8vYzJwYS5vcmcvbWFuaWZlc3QiPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSIjMjBiZWZmIi8+PHBhdGggZD0iTTg2IDMwMGg3Nmw0NC0xMDggNjAgMTkwIDUwLTEzNiAzMCA1NGg4MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48bWV0YWRhdGE+PGMycGE6bWFuaWZlc3Q+QUFBV2dtcDFiV0lBQUFBZWFuVnRaR015Y0dFQUVRQVFnQUFBcWdBNG0zRURZekp3WVFBQUFCWmNhblZ0WWdBQUFFZHFkVzFrWXpKdFlRQVJBQkNBQUFDcUFEaWJjUU4xY200Nll6SndZVHBsTTJWaU1UTmxNaTAxTjJOaUxUUmlaall0WVRBNU5TMDNPR1UxWVRBM056RmtPVGNBQUFBRGwycDFiV0lBQUFBcGFuVnRaR015WVhNQUVRQVFnQUFBcWdBNG0zRURZekp3WVM1aGMzTmxjblJwYjI1ekFBQUFBTHhxZFcxaUFBQUFSR3AxYldSalltOXlBQkVBRUlBQUFLb0FPSnR4RTJNeWNHRXVhVzVuY21Wa2FXVnVkQzUyTXdBQUFBQVlZekp6YUhZY0xYVWJuRUIvdTFadE52YW5rTVlBQUFCd1kySnZjcU5wWkdNNlptOXliV0YwYldsdFlXZGxMM04yWnl0NGJXeHFhVzV6ZEdGdVkyVkpSSGdzZUcxd09tbHBaRHBqTkRkbE5qSTFOUzAyTlRsbUxUUTJZalF0WW1RNE55MHhORGs0Tm1RM1lUVTBNamxzY21Wc1lYUnBiMjV6YUdsd2FIQmhjbVZ1ZEU5bUFBQUI0bXAxYldJQUFBQkJhblZ0WkdOaWIzSUFFUUFRZ0FBQXFnQTRtM0VUWXpKd1lTNWhZM1JwYjI1ekxuWXlBQUFBQUJoak1uTm9sQXV1UitaOHFFWUFQSmZsWXQyZUpRQUFBWmxqWW05eW9tZGhZM1JwYjI1emdxSm1ZV04wYVc5dWEyTXljR0V1YjNCbGJtVmthbkJoY21GdFpYUmxjbk9oYTJsdVozSmxaR2xsYm5SemdhSmpkWEpzZUMxelpXeG1JMnAxYldKbVBXTXljR0V1WVhOelpYSjBhVzl1Y3k5ak1uQmhMbWx1WjNKbFpHbGxiblF1ZGpOa2FHRnphRmdnR0luTktkaDhQNUFMQ04wYnVZOUQvWXIrVFZINldTVXRVZDZSTjF5Yml4aWtabUZqZEdsdmJuZ2RZMjl0TG1GdWRHaHliM0JwWXk1amJHRjFaR1V1Y0hKdmRtbGtaV1JxY0dGeVlXMWxkR1Z5YzZGNEgyTnZiUzVoYm5Sb2NtOXdhV011YjNKcFoybHVMV052Ym1acFpHVnVZMlZuZFc1cmJtOTNibXRrWlhOamNtbHdkR2x2Ym5obVEyeGhkV1JsSUhCeWIzWnBaR1ZrSUhSb2FYTWdabWxzWlNCaGRDQjBhR1VnY21WeGRXVnpkQ0J2WmlCaElIVnpaWElnWVc1a0lHMWhlU0JvWVhabElHTnlaV0YwWldRZ2IzSWdiVzlrYVdacFpXUWdkR2hsSUdacGJHVWdZMjl1ZEdWdWRITXViWE52Wm5SM1lYSmxRV2RsYm5TaFpHNWhiV1ZtUTJ4aGRXUmxjbUZzYkVGamRHbHZibk5KYm1Oc2RXUmxaUFVBQUFESWFuVnRZZ0FBQUVCcWRXMWtZMkp2Y2dBUkFCQ0FBQUNxQURpYmNSTmpNbkJoTG1oaGMyZ3VaR0YwWVFBQUFBQVlZekp6YUxVamVsQ1hTNGV4YzhZUlVJcjNEK3dBQUFDQVkySnZjcVZqWVd4blpuTm9ZVEkxTm1Od1lXUk1BQUFBQUFBQUFBQUFBQUFBWkdoaGMyaFlJTnZsWGUrQlVGdjQ0RjNoSThmMmlUZWhWR3JQeGx1VXQ2YjJFdVM1bXZ6M1pHNWhiV1Z1YW5WdFltWWdiV0Z1YVdabGMzUnFaWGhqYkhWemFXOXVjNEdpWlhOMFlYSjBHUUZFWm14bGJtZDBhQmtlQkFBQUFqNXFkVzFpQUFBQUoycDFiV1JqTW1Oc0FCRUFFSUFBQUtvQU9KdHhBMk15Y0dFdVkyeGhhVzB1ZGpJQUFBQUNEMk5pYjNLbFkyRnNaMlp6YUdFeU5UWnBjMmxuYm1GMGRYSmxlRTF6Wld4bUkycDFiV0ptUFM5ak1uQmhMM1Z5Ympwak1uQmhPbVV6WldJeE0yVXlMVFUzWTJJdE5HSm1OaTFoTURrMUxUYzRaVFZoTURjM01XUTVOeTlqTW5CaExuTnBaMjVoZEhWeVpXcHBibk4wWVc1alpVbEVlQ3g0YlhBNmFXbGtPbVZtTnpFMVptTTBMV0ZpWXpBdE5EVm1aQzA1TURkbUxUZ3lOalExTldVM05HUTBaSEpqY21WaGRHVmtYMkZ6YzJWeWRHbHZibk9Eb21OMWNteDRMWE5sYkdZamFuVnRZbVk5WXpKd1lTNWhjM05sY25ScGIyNXpMMk15Y0dFdWFXNW5jbVZrYVdWdWRDNTJNMlJvWVhOb1dDQVlpYzBwMkh3L2tBc0kzUnU1ajBQOWl2NU5VZnBaSlMxUjNwRTNYSnVMR0tKamRYSnNlQ3B6Wld4bUkycDFiV0ptUFdNeWNHRXVZWE56WlhKMGFXOXVjeTlqTW5CaExtRmpkR2x2Ym5NdWRqSmthR0Z6YUZnZ0JFK1FzaXU1d0lodEtUWTZZcVhVZVdwcWxmZDdxR0lwRVJRQmxEM2ZrZVNpWTNWeWJIZ3BjMlZzWmlOcWRXMWlaajFqTW5CaExtRnpjMlZ5ZEdsdmJuTXZZekp3WVM1b1lYTm9MbVJoZEdGa2FHRnphRmdnak1KbnhJMkJ6czVKT0tBZ2VybmhTczRHeXYwNFdGc1BDdkpkUXR6bEszTjBZMnhoYVcxZloyVnVaWEpoZEc5eVgybHVabStqWkc1aGJXVnZRVzUwYUhKdmNHbGpJRVpwYkdWelozWmxjbk5wYjI1bE1TNHdMakJyYzNCbFkxWmxjbk5wYjI1bE1pNDBMakFBQUJBNGFuVnRZZ0FBQUNocWRXMWtZekpqY3dBUkFCQ0FBQUNxQURpYmNRTmpNbkJoTG5OcFoyNWhkSFZ5WlFBQUFCQUlZMkp2Y3RLRVdRSVNvZ0VtR0NGWkFnb3dnZ0lHTUlJQmphQURBZ0VDQWhSQTVhQUs3c0k1MEw2NGcvb0dRZ1U5WjFVVEFEQUtCZ2dxaGtqT1BRUURBekJKTVJjd0ZRWURWUVFLRXc1QmJuUm9jbTl3YVdNc0lGQkNRekV1TUN3R0ExVUVBeE1sUVc1MGFISnZjR2xqSUVOdmJuUmxiblFnUTNKbFpHVnVkR2xoYkhNZ1VtOXZkQ0JEUVRBZUZ3MHlOakE0TURjeE9EUXpOVFphRncweU9EQTRNRFl4T1RRek5UWmFNRVF4RnpBVkJnTlZCQW9URGtGdWRHaHliM0JwWXl3Z1VFSkRNU2t3SndZRFZRUURFeUJCYm5Sb2NtOXdhV01nUTJ4aGRXUmxJRU52Ym5SbGJuUWdVMmxuYm1sdVp6QlpNQk1HQnlxR1NNNDlBZ0VHQ0NxR1NNNDlBd0VIQTBJQUJKaDZDbXZMVUJnRkZOVTB2VUtsT1Z0RTZkamQxN0w1U3V3WDBMZW1GaXNCTTNka2QvM2N5anhGQTNRbzVTNDZmWDAvaWhZMFZaN21mYjlLRjcwM3Q1T2pXREJXTUE0R0ExVWREd0VCL3dRRUF3SUhnREFWQmdOVkhTVUVEakFNQmdvckJnRUVBWVBvWGdJQk1Bd0dBMVVkRXdFQi93UUNNQUF3SHdZRFZSMGpCQmd3Rm9BVXpsSGlCSUZPWkZzaitPUEV6NW8rbk1IWFhNSXdDZ1lJS29aSXpqMEVBd01EWndBd1pBSXdNWE1kRko0QmV0TExWWTdPUnVFOW5vcWJiQVpPWm4vYUFyWHlUd0ZBWmZLclB6eEYydlBvSk5mMStVQ2RnMVhHQWpCd1gxemQ5V0dxWWtxbUw1U0ZxdzFReVNqcjF6SmZwSk05KzFyZER3U1BMTU9QT2pLdWlYam9VL3BVVWVHOVJ3bWhZM0JoWkZrTm5nQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBUFpZUUpSb2Y2OTBQUXZlWkpEdzl0dVd1MzVnUStvK1VmVnU1Mk5MTkdzajIzYzc3aVRWdjE2Y0FuVjgzSnRSU09IN01Cb0dWUHZwY2g5eEhWU0dFMVVxZXlrPTwvYzJwYTptYW5pZmVzdD48L21ldGFkYXRhPjwvc3ZnPgo=" alt="" width="56" height="56" />
-        <h1>Kaggle Monitor</h1>
-        <p class="muted">Your notebook runs, at a glance.</p>
+        <h1>Add a Kaggle account</h1>
+        <p class="muted">You can add more accounts later and switch between them.</p>
       </div>
       <form id="login-form" class="card form" autocomplete="off"></form>
-      <button id="try-demo" class="link-btn" type="button">Try the demo first</button>
     </section>
 
     <!-- Main screen -->
@@ -241,7 +266,7 @@ details[open] summary { margin-bottom: 12px; }
         <button class="icon-btn close" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
       </div>
 
-      <h3>Accounts</h3>
+      <h3>Kaggle accounts</h3>
       <ul id="account-list" class="rows"></ul>
       <details id="add-account">
         <summary class="btn ghost">Add account</summary>
@@ -279,13 +304,25 @@ details[open] summary { margin-bottom: 12px; }
       <h3>Recent alerts</h3>
       <ul id="alert-log" class="rows"></ul>
 
+      <h3>App login</h3>
+      <div class="btn-row">
+        <button id="sign-out" class="btn ghost" type="button">Sign out</button>
+        <button id="change-pass" class="btn ghost" type="button">Change password</button>
+      </div>
+      <form id="pass-form" class="form" hidden autocomplete="off">
+        <label>Current password <input id="pw-old" type="password" autocomplete="current-password" required /></label>
+        <label>New password <input id="pw-new" type="password" autocomplete="new-password" minlength="6" required /></label>
+        <p class="err" id="pw-err" hidden></p>
+        <button class="btn primary" type="submit">Save new password</button>
+      </form>
+
       <h3>About</h3>
       <p class="muted small">Your Kaggle keys are kept on this phone. They go only to your own server, which passes each request to Kaggle. If you turn on background alerts, your server also keeps them so it can check while the app is closed; turning alerts off deletes them there.</p>
       <div class="btn-row">
         <button id="exit-demo" class="btn ghost" type="button" hidden>Leave demo</button>
         <button id="forget-all" class="btn ghost danger" type="button">Remove all data from this phone</button>
       </div>
-      <p class="muted small" id="version">v1.1 · Not affiliated with Kaggle.</p>
+      <p class="muted small" id="version">v1.2 · Not affiliated with Kaggle.</p>
     </div>
   </dialog>
 
@@ -452,6 +489,53 @@ ${String(k.failureMessage).slice(0, 140)}`;
     throw new Error("Unknown method");
   }
 
+  // public/lock.js
+  var ITER = 31e4;
+  var enc = { encode: (x) => new TextEncoder().encode(x) };
+  var dec = { decode: (x) => new TextDecoder().decode(x) };
+  var b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  var unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function deriveKey(password, saltB64, iter = ITER) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", hash: "SHA-256", salt: unb64(saltB64), iterations: iter },
+      base,
+      { name: "AES-GCM", length: 256 },
+      true,
+      ["encrypt", "decrypt"]
+    );
+  }
+  async function seal(key, obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(obj)));
+    return { iv: b64(iv), ct: b64(ct) };
+  }
+  async function open(key, box) {
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, key, unb64(box.ct));
+    return JSON.parse(dec.decode(pt));
+  }
+  async function createLogin(name, password) {
+    const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    const key = await deriveKey(password, salt);
+    const check = await seal(key, { ok: true });
+    return { record: { v: 1, name, salt, iter: ITER, check }, key };
+  }
+  async function unlock(record, password) {
+    const key = await deriveKey(password, record.salt, record.iter || ITER);
+    try {
+      const r = await open(key, record.check);
+      return r && r.ok ? key : null;
+    } catch {
+      return null;
+    }
+  }
+  async function exportKey(key) {
+    return b64(await crypto.subtle.exportKey("raw", key));
+  }
+  async function importKey(raw) {
+    return crypto.subtle.importKey("raw", unb64(raw), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  }
+
   // public/app.js
   var LS = {
     get(k, d) {
@@ -480,7 +564,10 @@ ${String(k.failureMessage).slice(0, 140)}`;
   var NO_SERVER = location.protocol === "file:" || !!window.__KM_NO_SERVER__;
   var DIRECT = !DEMO && !NO_SERVER && (location.hostname.endsWith(".github.io") || new URLSearchParams(location.search).has("direct"));
   var S = {
-    accounts: DEMO ? DEMO_ACCOUNTS : LS.get("accounts", []),
+    accounts: DEMO ? DEMO_ACCOUNTS : [],
+    key: null,
+    // AES key from the app password, only in memory
+    unlocked: DEMO,
     settings: Object.assign({ interval: 60, localAlerts: true, accountFilter: "all", statusFilter: "all" }, LS.get("settings", {})),
     data: {},
     // accountId -> { kernels, quota, error, loadedAt }
@@ -500,7 +587,32 @@ ${String(k.failureMessage).slice(0, 140)}`;
     LS.set("settings", S.settings);
   }
   var saveSettings = () => LS.set("settings", S.settings);
-  var saveAccounts = () => !DEMO && LS.set("accounts", S.accounts);
+  async function saveAccounts() {
+    if (DEMO || !S.key) return;
+    LS.set("vault", await seal(S.key, S.accounts));
+    LS.del("accounts");
+  }
+  var SS = {
+    get: (k) => {
+      try {
+        return sessionStorage.getItem("km." + k);
+      } catch {
+        return null;
+      }
+    },
+    set: (k, v) => {
+      try {
+        sessionStorage.setItem("km." + k, v);
+      } catch {
+      }
+    },
+    del: (k) => {
+      try {
+        sessionStorage.removeItem("km." + k);
+      } catch {
+      }
+    }
+  };
   var saveSeen = () => LS.set(DEMO ? "demo.seen" : "seen", S.seen);
   var saveHist = () => LS.set(DEMO ? "demo.hist" : "hist", S.hist);
   var $ = (s, r = document) => r.querySelector(s);
@@ -575,7 +687,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     }
     const d = await r.json().catch(() => ({}));
     if (r.status === 401 || d.code === 401) throw new Error("Kaggle rejected the username or API key.");
-    if (!r.ok || typeof d.code === "number" && d.code >= 400) throw new Error(d.message || `Kaggle returned ${r.status}`);
+    if (!r.ok || typeof d.code === "number" && d.code >= 400) throw new Error(d.message || d.error?.message || `Kaggle returned ${r.status}`);
     return d;
   }
   var listBody = (pageSize = 50) => ({ group: "PROFILE", sortBy: "DATE_RUN", pageSize, pageToken: "", user: "", language: "all", kernelType: "all", outputType: "all", search: "", dataset: "", competition: "", parentKernel: "" });
@@ -706,6 +818,12 @@ ${String(k.failureMessage).slice(0, 140)}`;
     return true;
   }
   function render() {
+    $("#lock").hidden = S.unlocked;
+    if (!S.unlocked) {
+      $("#login").hidden = true;
+      $("#main").hidden = true;
+      return renderLock();
+    }
     const hasAccounts = S.accounts.length > 0;
     $("#login").hidden = hasAccounts;
     $("#main").hidden = !hasAccounts;
@@ -725,7 +843,8 @@ ${String(k.failureMessage).slice(0, 140)}`;
     for (const a of S.accounts) {
       chips.push(`<button class="chip" data-acct="${esc(a.id)}" aria-pressed="${S.settings.accountFilter === a.id}"><span class="dot" style="background:${esc(a.color)}"></span>${esc(a.label || a.username)}</button>`);
     }
-    $("#account-chips").innerHTML = S.accounts.length > 1 ? chips.join("") : "";
+    if (!DEMO) chips.push('<button class="chip" data-add-account>+ Add account</button>');
+    $("#account-chips").innerHTML = chips.join("");
     $("#filter-chips").innerHTML = FILTERS.map(([v, l]) => `<button class="chip" data-filter="${v}" aria-pressed="${S.settings.statusFilter === v}">${l}</button>`).join("");
     renderQuota();
     const errs = S.accounts.filter((a) => S.data[a.id]?.error && (S.settings.accountFilter === "all" || S.settings.accountFilter === a.id));
@@ -854,6 +973,139 @@ ${String(k.failureMessage).slice(0, 140)}`;
       }
     };
   }
+  function renderLock() {
+    const rec = LS.get("lock", null);
+    const creating = !rec;
+    $("#lock-title").textContent = creating ? "Create your login" : `Welcome back${rec.name ? ", " + rec.name : ""}`;
+    $("#lock-sub").textContent = creating ? "Set a password for this app. You will use it each time you open Kaggle Monitor." : "Enter your app password.";
+    $("#lock-name-wrap").hidden = !creating;
+    $("#lock-pass2-wrap").hidden = !creating;
+    $("#lock-pass").autocomplete = creating ? "new-password" : "current-password";
+    $("#lock-submit").textContent = creating ? "Create login" : "Sign in";
+    $("#lock-reset").hidden = creating;
+    $("#try-demo").hidden = !creating;
+    $("#lock-help").textContent = creating ? "Your password stays on this phone and locks your saved Kaggle keys. There is no way to recover it, so keep it safe." : "";
+  }
+  async function afterUnlock(key, keep) {
+    S.key = key;
+    const vault = LS.get("vault", null);
+    S.accounts = vault ? await open(key, vault) : LS.get("accounts", []);
+    await saveAccounts();
+    const raw = await exportKey(key);
+    SS.set("sk", raw);
+    if (keep) LS.set("sk", raw);
+    else LS.del("sk");
+    S.unlocked = true;
+    render();
+    if (S.accounts.length) refresh({ quiet: true });
+  }
+  async function tryAutoUnlock() {
+    const rec = LS.get("lock", null);
+    const raw = SS.get("sk") || LS.get("sk", null);
+    if (!rec || !raw) return false;
+    try {
+      const key = await importKey(raw);
+      const vault = LS.get("vault", null);
+      if (vault) await open(key, vault);
+      await afterUnlock(key, !!LS.get("sk", null));
+      return true;
+    } catch {
+      SS.del("sk");
+      LS.del("sk");
+      return false;
+    }
+  }
+  function signOut() {
+    SS.del("sk");
+    LS.del("sk");
+    clearTimeout(S.timer);
+    S.key = null;
+    S.accounts = [];
+    S.data = {};
+    S.unlocked = false;
+    for (const d of document.querySelectorAll("dialog")) d.close();
+    $("#lock-form").reset();
+    render();
+  }
+  function wireLock() {
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-toggle-pass]");
+      if (t) {
+        const i = document.getElementById(t.dataset.togglePass);
+        i.type = i.type === "password" ? "text" : "password";
+        t.textContent = i.type === "password" ? "Show" : "Hide";
+      }
+    });
+    $("#lock-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = $("#lock-err");
+      err.hidden = true;
+      const pass = $("#lock-pass").value;
+      const keep = $("#lock-keep").checked;
+      const rec = LS.get("lock", null);
+      const btn = $("#lock-submit");
+      btn.disabled = true;
+      try {
+        if (!rec) {
+          if (pass.length < 6) throw new Error("Use at least 6 characters.");
+          if (pass !== $("#lock-pass2").value) throw new Error("The passwords don't match.");
+          const { record, key } = await createLogin($("#lock-name").value.trim().slice(0, 40), pass);
+          LS.set("lock", record);
+          await afterUnlock(key, keep);
+        } else {
+          const key = await unlock(rec, pass);
+          if (!key) throw new Error("Wrong password.");
+          await afterUnlock(key, keep);
+        }
+        $("#lock-form").reset();
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    $("#lock-reset").onclick = () => resetApp("This removes your app login, your saved Kaggle accounts and settings from this phone. Continue?");
+    $("#sign-out").onclick = signOut;
+    $("#change-pass").onclick = () => {
+      $("#pass-form").hidden = !$("#pass-form").hidden;
+    };
+    $("#pass-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = $("#pw-err");
+      err.hidden = true;
+      const rec = LS.get("lock", null);
+      try {
+        if (!rec || !await unlock(rec, $("#pw-old").value)) throw new Error("Current password is wrong.");
+        const np = $("#pw-new").value;
+        if (np.length < 6) throw new Error("Use at least 6 characters.");
+        const { record, key } = await createLogin(rec.name, np);
+        S.key = key;
+        LS.set("lock", record);
+        await saveAccounts();
+        const raw = await exportKey(key);
+        SS.set("sk", raw);
+        if (LS.get("sk", null)) LS.set("sk", raw);
+        e.target.reset();
+        e.target.hidden = true;
+        toast("Password changed");
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.hidden = false;
+      }
+    });
+  }
+  async function resetApp(question) {
+    if (!confirm(question)) return;
+    if (S.settings.alertsOn && !DEMO) await serverApi("watch?id=" + S.settings.deviceId, { method: "DELETE" }).catch(() => {
+    });
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith("km.")).forEach((k) => localStorage.removeItem(k));
+    } catch {
+    }
+    SS.del("sk");
+    location.href = location.pathname;
+  }
   function accountFormHtml(prefix, submitLabel) {
     return `
     <label>Kaggle username
@@ -938,9 +1190,9 @@ ${String(k.failureMessage).slice(0, 140)}`;
     }
     return S.config;
   }
-  function urlB64ToUint8Array(b64) {
-    const pad = "=".repeat((4 - b64.length % 4) % 4);
-    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  function urlB64ToUint8Array(b642) {
+    const pad = "=".repeat((4 - b642.length % 4) % 4);
+    const raw = atob((b642 + pad).replace(/-/g, "+").replace(/_/g, "/"));
     return Uint8Array.from(raw, (c) => c.charCodeAt(0));
   }
   async function getPushSubscription(create) {
@@ -1042,15 +1294,26 @@ ${String(k.failureMessage).slice(0, 140)}`;
       toast("Alerts not updated: " + e.message, 4e3);
     }
   }
+  async function openSettings() {
+    renderAccountList();
+    $("#interval").value = String(S.settings.interval);
+    $("#local-alerts").checked = !!S.settings.localAlerts;
+    $("#sign-out").hidden = DEMO;
+    $("#change-pass").hidden = DEMO;
+    if (!$("#settings").open) $("#settings").showModal();
+    renderAlerts();
+  }
+  function openAddAccount() {
+    openSettings();
+    $("#add-account").open = true;
+    setTimeout(() => {
+      $("#add-account").scrollIntoView?.({ block: "start", behavior: "smooth" });
+      $("#add-form [name=username]").focus();
+    }, 50);
+  }
   function wire() {
     $("#refresh").onclick = () => refresh();
-    $("#open-settings").onclick = async () => {
-      renderAccountList();
-      $("#interval").value = String(S.settings.interval);
-      $("#local-alerts").checked = !!S.settings.localAlerts;
-      $("#settings").showModal();
-      renderAlerts();
-    };
+    $("#open-settings").onclick = () => openSettings();
     $("#try-demo").onclick = () => {
       LS.set("demo", true);
       location.reload();
@@ -1061,16 +1324,11 @@ ${String(k.failureMessage).slice(0, 140)}`;
       LS.del("demo.hist");
       location.href = location.pathname;
     };
-    $("#forget-all").onclick = async () => {
-      if (!confirm("Remove all accounts and settings from this phone?")) return;
-      if (S.settings.alertsOn && !DEMO) await serverApi("watch?id=" + S.settings.deviceId, { method: "DELETE" }).catch(() => {
-      });
-      Object.keys(localStorage).filter((k) => k.startsWith("km.")).forEach((k) => localStorage.removeItem(k));
-      location.href = location.pathname;
-    };
+    $("#forget-all").onclick = () => resetApp("Remove your app login, all Kaggle accounts and settings from this phone?");
     document.addEventListener("click", (e) => {
       const close = e.target.closest("[data-close]");
       if (close) close.closest("dialog")?.close();
+      if (e.target.closest("[data-add-account]")) openAddAccount();
       const chip = e.target.closest("[data-acct].chip");
       if (chip) {
         S.settings.accountFilter = chip.dataset.acct;
@@ -1170,8 +1428,13 @@ ${String(k.failureMessage).slice(0, 140)}`;
     });
   }
   wire();
-  render();
-  if (S.accounts.length) refresh({ quiet: true });
+  wireLock();
+  if (DEMO) {
+    render();
+    if (S.accounts.length) refresh({ quiet: true });
+  } else {
+    tryAutoUnlock().then((ok) => ok || render());
+  }
   if (DEMO && S.settings.localAlerts && "Notification" in window && Notification.permission === "default") {
     setTimeout(() => toast("Tip: allow notifications to see alerts"), 1500);
   }

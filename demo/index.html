@@ -329,7 +329,7 @@ details[open] summary { margin-bottom: 12px; }
   <div id="toast" role="status" aria-live="polite"></div>
   <script>window.__KM_DEMO__=true;window.__KM_NO_SERVER__=true;</script>
 <script>(() => {
-  // public/shared/monitor.js
+  // public/shared/monitor.js?v=12
   var ACTIVE = /* @__PURE__ */ new Set(["QUEUED", "RUNNING", "CANCEL_REQUESTED"]);
   var TERMINAL = /* @__PURE__ */ new Set(["COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"]);
   var STATUS_META = {
@@ -426,7 +426,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     return text.replace(/\r/g, "").split("\n").slice(-maxLines).join("\n").trim();
   }
 
-  // public/demo.js
+  // public/demo.js?v=12
   var T0 = Date.now();
   var iso = (msAgo) => new Date(T0 - msAgo).toISOString();
   var MIN = 60 * 1e3;
@@ -489,7 +489,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     throw new Error("Unknown method");
   }
 
-  // public/lock.js
+  // public/lock.js?v=12
   var ITER = 31e4;
   var enc = { encode: (x) => new TextEncoder().encode(x) };
   var dec = { decode: (x) => new TextDecoder().decode(x) };

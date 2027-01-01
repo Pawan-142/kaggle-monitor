@@ -1,5 +1,6 @@
 import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js';
 import { mockApi, DEMO_ACCOUNTS } from './demo.js';
+import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js';
 
 // ---------- storage ----------
 const LS = {
@@ -34,7 +35,9 @@ const NO_SERVER = location.protocol === 'file:' || !!window.__KM_NO_SERVER__;
 const DIRECT = !DEMO && !NO_SERVER && (location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('direct'));
 
 const S = {
-  accounts: DEMO ? DEMO_ACCOUNTS : LS.get('accounts', []),
+  accounts: DEMO ? DEMO_ACCOUNTS : [],
+  key: null, // AES key from the app password, only in memory
+  unlocked: DEMO,
   settings: Object.assign({ interval: 60, localAlerts: true, accountFilter: 'all', statusFilter: 'all' }, LS.get('settings', {})),
   data: {}, // accountId -> { kernels, quota, error, loadedAt }
   seen: LS.get(DEMO ? 'demo.seen' : 'seen', {}), // accountId -> ref -> {status,lastRunTime}
@@ -51,7 +54,34 @@ if (!S.settings.deviceId) {
   LS.set('settings', S.settings);
 }
 const saveSettings = () => LS.set('settings', S.settings);
-const saveAccounts = () => !DEMO && LS.set('accounts', S.accounts);
+async function saveAccounts() {
+  if (DEMO || !S.key) return;
+  LS.set('vault', await seal(S.key, S.accounts));
+  LS.del('accounts');
+}
+const SS = {
+  get: (k) => {
+    try {
+      return sessionStorage.getItem('km.' + k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k, v) => {
+    try {
+      sessionStorage.setItem('km.' + k, v);
+    } catch {
+      /* blocked */
+    }
+  },
+  del: (k) => {
+    try {
+      sessionStorage.removeItem('km.' + k);
+    } catch {
+      /* blocked */
+    }
+  },
+};
 const saveSeen = () => LS.set(DEMO ? 'demo.seen' : 'seen', S.seen);
 const saveHist = () => LS.set(DEMO ? 'demo.hist' : 'hist', S.hist);
 
@@ -278,6 +308,12 @@ function matchFilter(k) {
 }
 
 function render() {
+  $('#lock').hidden = S.unlocked;
+  if (!S.unlocked) {
+    $('#login').hidden = true;
+    $('#main').hidden = true;
+    return renderLock();
+  }
   const hasAccounts = S.accounts.length > 0;
   $('#login').hidden = hasAccounts;
   $('#main').hidden = !hasAccounts;
@@ -299,7 +335,8 @@ function render() {
   for (const a of S.accounts) {
     chips.push(`<button class="chip" data-acct="${esc(a.id)}" aria-pressed="${S.settings.accountFilter === a.id}"><span class="dot" style="background:${esc(a.color)}"></span>${esc(a.label || a.username)}</button>`);
   }
-  $('#account-chips').innerHTML = S.accounts.length > 1 ? chips.join('') : '';
+  if (!DEMO) chips.push('<button class="chip" data-add-account>+ Add account</button>');
+  $('#account-chips').innerHTML = chips.join('');
 
   $('#filter-chips').innerHTML = FILTERS.map(([v, l]) => `<button class="chip" data-filter="${v}" aria-pressed="${S.settings.statusFilter === v}">${l}</button>`).join('');
 
@@ -448,6 +485,150 @@ async function openDetail(acctId, ref) {
       e.target.disabled = false;
     }
   };
+}
+
+// ---------- app login ----------
+function renderLock() {
+  const rec = LS.get('lock', null);
+  const creating = !rec;
+  $('#lock-title').textContent = creating ? 'Create your login' : `Welcome back${rec.name ? ', ' + rec.name : ''}`;
+  $('#lock-sub').textContent = creating ? 'Set a password for this app. You will use it each time you open Kaggle Monitor.' : 'Enter your app password.';
+  $('#lock-name-wrap').hidden = !creating;
+  $('#lock-pass2-wrap').hidden = !creating;
+  $('#lock-pass').autocomplete = creating ? 'new-password' : 'current-password';
+  $('#lock-submit').textContent = creating ? 'Create login' : 'Sign in';
+  $('#lock-reset').hidden = creating;
+  $('#try-demo').hidden = !creating;
+  $('#lock-help').textContent = creating
+    ? 'Your password stays on this phone and locks your saved Kaggle keys. There is no way to recover it, so keep it safe.'
+    : '';
+}
+
+async function afterUnlock(key, keep) {
+  S.key = key;
+  const vault = LS.get('vault', null);
+  S.accounts = vault ? await openBox(key, vault) : LS.get('accounts', []);
+  await saveAccounts();
+  const raw = await exportKey(key);
+  SS.set('sk', raw);
+  if (keep) LS.set('sk', raw);
+  else LS.del('sk');
+  S.unlocked = true;
+  render();
+  if (S.accounts.length) refresh({ quiet: true });
+}
+
+async function tryAutoUnlock() {
+  const rec = LS.get('lock', null);
+  const raw = SS.get('sk') || LS.get('sk', null);
+  if (!rec || !raw) return false;
+  try {
+    const key = await importKey(raw);
+    const vault = LS.get('vault', null);
+    if (vault) await openBox(key, vault);
+    await afterUnlock(key, !!LS.get('sk', null));
+    return true;
+  } catch {
+    SS.del('sk');
+    LS.del('sk');
+    return false;
+  }
+}
+
+function signOut() {
+  SS.del('sk');
+  LS.del('sk');
+  clearTimeout(S.timer);
+  S.key = null;
+  S.accounts = [];
+  S.data = {};
+  S.unlocked = false;
+  for (const d of document.querySelectorAll('dialog')) d.close();
+  $('#lock-form').reset();
+  render();
+}
+
+function wireLock() {
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-toggle-pass]');
+    if (t) {
+      const i = document.getElementById(t.dataset.togglePass);
+      i.type = i.type === 'password' ? 'text' : 'password';
+      t.textContent = i.type === 'password' ? 'Show' : 'Hide';
+    }
+  });
+  $('#lock-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#lock-err');
+    err.hidden = true;
+    const pass = $('#lock-pass').value;
+    const keep = $('#lock-keep').checked;
+    const rec = LS.get('lock', null);
+    const btn = $('#lock-submit');
+    btn.disabled = true;
+    try {
+      if (!rec) {
+        if (pass.length < 6) throw new Error('Use at least 6 characters.');
+        if (pass !== $('#lock-pass2').value) throw new Error("The passwords don't match.");
+        const { record, key } = await createLogin($('#lock-name').value.trim().slice(0, 40), pass);
+        LS.set('lock', record);
+        await afterUnlock(key, keep);
+      } else {
+        const key = await unlock(rec, pass);
+        if (!key) throw new Error('Wrong password.');
+        await afterUnlock(key, keep);
+      }
+      $('#lock-form').reset();
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#lock-reset').onclick = () => resetApp('This removes your app login, your saved Kaggle accounts and settings from this phone. Continue?');
+  $('#sign-out').onclick = signOut;
+  $('#change-pass').onclick = () => {
+    $('#pass-form').hidden = !$('#pass-form').hidden;
+  };
+  $('#pass-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#pw-err');
+    err.hidden = true;
+    const rec = LS.get('lock', null);
+    try {
+      if (!rec || !(await unlock(rec, $('#pw-old').value))) throw new Error('Current password is wrong.');
+      const np = $('#pw-new').value;
+      if (np.length < 6) throw new Error('Use at least 6 characters.');
+      const { record, key } = await createLogin(rec.name, np);
+      S.key = key;
+      LS.set('lock', record);
+      await saveAccounts();
+      const raw = await exportKey(key);
+      SS.set('sk', raw);
+      if (LS.get('sk', null)) LS.set('sk', raw);
+      e.target.reset();
+      e.target.hidden = true;
+      toast('Password changed');
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.hidden = false;
+    }
+  });
+}
+
+async function resetApp(question) {
+  if (!confirm(question)) return;
+  if (S.settings.alertsOn && !DEMO) await serverApi('watch?id=' + S.settings.deviceId, { method: 'DELETE' }).catch(() => {});
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('km.'))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* blocked */
+  }
+  SS.del('sk');
+  location.href = location.pathname;
 }
 
 // ---------- accounts ----------
@@ -662,15 +843,27 @@ async function syncAlerts() {
 }
 
 // ---------- events ----------
+async function openSettings() {
+  renderAccountList();
+  $('#interval').value = String(S.settings.interval);
+  $('#local-alerts').checked = !!S.settings.localAlerts;
+  $('#sign-out').hidden = DEMO;
+  $('#change-pass').hidden = DEMO;
+  if (!$('#settings').open) $('#settings').showModal();
+  renderAlerts();
+}
+function openAddAccount() {
+  openSettings();
+  $('#add-account').open = true;
+  setTimeout(() => {
+    $('#add-account').scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    $('#add-form [name=username]').focus();
+  }, 50);
+}
+
 function wire() {
   $('#refresh').onclick = () => refresh();
-  $('#open-settings').onclick = async () => {
-    renderAccountList();
-    $('#interval').value = String(S.settings.interval);
-    $('#local-alerts').checked = !!S.settings.localAlerts;
-    $('#settings').showModal();
-    renderAlerts();
-  };
+  $('#open-settings').onclick = () => openSettings();
   $('#try-demo').onclick = () => {
     LS.set('demo', true);
     location.reload();
@@ -681,18 +874,12 @@ function wire() {
     LS.del('demo.hist');
     location.href = location.pathname;
   };
-  $('#forget-all').onclick = async () => {
-    if (!confirm('Remove all accounts and settings from this phone?')) return;
-    if (S.settings.alertsOn && !DEMO) await serverApi('watch?id=' + S.settings.deviceId, { method: 'DELETE' }).catch(() => {});
-    Object.keys(localStorage)
-      .filter((k) => k.startsWith('km.'))
-      .forEach((k) => localStorage.removeItem(k));
-    location.href = location.pathname;
-  };
+  $('#forget-all').onclick = () => resetApp('Remove your app login, all Kaggle accounts and settings from this phone?');
 
   document.addEventListener('click', (e) => {
     const close = e.target.closest('[data-close]');
     if (close) close.closest('dialog')?.close();
+    if (e.target.closest('[data-add-account]')) openAddAccount();
     const chip = e.target.closest('[data-acct].chip');
     if (chip) {
       S.settings.accountFilter = chip.dataset.acct;
@@ -798,8 +985,13 @@ if ('serviceWorker' in navigator && !NO_SERVER && location.protocol === 'https:'
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 wire();
-render();
-if (S.accounts.length) refresh({ quiet: true });
+wireLock();
+if (DEMO) {
+  render();
+  if (S.accounts.length) refresh({ quiet: true });
+} else {
+  tryAutoUnlock().then((ok) => ok || render());
+}
 if (DEMO && S.settings.localAlerts && 'Notification' in window && Notification.permission === 'default') {
   // Ask once in the demo so the "run complete" alert can show.
   setTimeout(() => toast('Tip: allow notifications to see alerts'), 1500);

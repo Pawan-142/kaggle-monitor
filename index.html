@@ -15,15 +15,40 @@
 </head>
 <body>
   <div id="app">
-    <!-- Sign-in screen -->
+    <!-- App login -->
+    <section id="lock" class="screen" hidden>
+      <div class="brand">
+        <img src="icons/icon.svg" alt="" width="56" height="56" />
+        <h1 id="lock-title">Kaggle Monitor</h1>
+        <p class="muted" id="lock-sub">Sign in to see your runs.</p>
+      </div>
+      <form id="lock-form" class="card form" autocomplete="off">
+        <label id="lock-name-wrap">Your name
+          <input id="lock-name" type="text" autocomplete="username" autocapitalize="words" placeholder="e.g. Pawan" />
+        </label>
+        <label>Password
+          <span class="key-wrap"><input id="lock-pass" type="password" autocomplete="current-password" required minlength="6" /><button type="button" class="icon-btn" data-toggle-pass="lock-pass">Show</button></span>
+        </label>
+        <label id="lock-pass2-wrap">Confirm password
+          <input id="lock-pass2" type="password" autocomplete="new-password" minlength="6" />
+        </label>
+        <label class="row"><span>Keep me signed in on this phone</span><input id="lock-keep" type="checkbox" /></label>
+        <p class="err" id="lock-err" hidden></p>
+        <button class="btn primary" type="submit" id="lock-submit">Sign in</button>
+        <p class="help" id="lock-help"></p>
+      </form>
+      <button id="lock-reset" class="link-btn" type="button" hidden>Forgot password? Reset the app</button>
+      <button id="try-demo" class="link-btn" type="button">Try the demo first</button>
+    </section>
+
+    <!-- First Kaggle account -->
     <section id="login" class="screen" hidden>
       <div class="brand">
         <img src="icons/icon.svg" alt="" width="56" height="56" />
-        <h1>Kaggle Monitor</h1>
-        <p class="muted">Your notebook runs, at a glance.</p>
+        <h1>Add a Kaggle account</h1>
+        <p class="muted">You can add more accounts later and switch between them.</p>
       </div>
       <form id="login-form" class="card form" autocomplete="off"></form>
-      <button id="try-demo" class="link-btn" type="button">Try the demo first</button>
     </section>
 
     <!-- Main screen -->
@@ -69,7 +94,7 @@
         <button class="icon-btn close" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
       </div>
 
-      <h3>Accounts</h3>
+      <h3>Kaggle accounts</h3>
       <ul id="account-list" class="rows"></ul>
       <details id="add-account">
         <summary class="btn ghost">Add account</summary>
@@ -107,13 +132,25 @@
       <h3>Recent alerts</h3>
       <ul id="alert-log" class="rows"></ul>
 
+      <h3>App login</h3>
+      <div class="btn-row">
+        <button id="sign-out" class="btn ghost" type="button">Sign out</button>
+        <button id="change-pass" class="btn ghost" type="button">Change password</button>
+      </div>
+      <form id="pass-form" class="form" hidden autocomplete="off">
+        <label>Current password <input id="pw-old" type="password" autocomplete="current-password" required /></label>
+        <label>New password <input id="pw-new" type="password" autocomplete="new-password" minlength="6" required /></label>
+        <p class="err" id="pw-err" hidden></p>
+        <button class="btn primary" type="submit">Save new password</button>
+      </form>
+
       <h3>About</h3>
       <p class="muted small">Your Kaggle keys are kept on this phone. They go only to your own server, which passes each request to Kaggle. If you turn on background alerts, your server also keeps them so it can check while the app is closed; turning alerts off deletes them there.</p>
       <div class="btn-row">
         <button id="exit-demo" class="btn ghost" type="button" hidden>Leave demo</button>
         <button id="forget-all" class="btn ghost danger" type="button">Remove all data from this phone</button>
       </div>
-      <p class="muted small" id="version">v1.1 · Not affiliated with Kaggle.</p>
+      <p class="muted small" id="version">v1.2 · Not affiliated with Kaggle.</p>
     </div>
   </dialog>
 

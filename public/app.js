@@ -263,9 +263,7 @@ function render() {
   const queued = ks.filter((k) => k.status === 'QUEUED' || k.status === 'CANCEL_REQUESTED').length;
   const bad = ks.filter((k) => ['ERROR', 'CANCEL_ACKNOWLEDGED'].includes(k.status) && Date.parse(k.lastRunTime) > day).length;
   $('#summary').replaceChildren(
-    h(`<div class="stat"><b style="color:var(--run)">${running}</b><span>Running</span></div>
-       <div class="stat"><b style="color:var(--wait)">${queued}</b><span>Queued</span></div>
-       <div class="stat"><b style="color:var(--bad)">${bad}</b><span>Failed · 24h</span></div>`),
+    h(`<div class="stat"><b>${running}</b><span>Running</span></div><div class="stat"><b>${queued}</b><span>Queued</span></div><div class="stat"><b>${bad}</b><span>Failed in 24h</span></div>`),
   );
 
   const chips = [`<button class="chip" data-acct="all" aria-pressed="${S.settings.accountFilter === 'all'}">All accounts</button>`];
@@ -352,7 +350,7 @@ async function openDetail(acctId, ref) {
   body.innerHTML = `
     <div class="sheet-head">
       <h2>${esc(k.title || k.slug)}</h2>
-      <button class="icon-btn" data-close aria-label="Close">✕</button>
+      <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
     </div>
     <p><span class="pill tone-${m.tone}">${esc(m.label)}</span></p>
     ${k.failureMessage ? `<div class="errbox">${esc(k.failureMessage)}</div>` : ''}
@@ -430,7 +428,7 @@ function accountFormHtml(prefix, submitLabel) {
       <input name="username" type="text" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="your-kaggle-username" />
     </label>
     <label>API token or key
-      <span class="key-wrap"><input name="key" type="password" required autocomplete="off" spellcheck="false" placeholder="KGAT_… or key from kaggle.json" /><button type="button" class="icon-btn" data-toggle-key aria-label="Show">👁</button></span>
+      <span class="key-wrap"><input name="key" type="password" required autocomplete="off" spellcheck="false" placeholder="KGAT_… or key from kaggle.json" /><button type="button" class="icon-btn" data-toggle-key aria-label="Show key">Show</button></span>
       <span class="help">On kaggle.com: Settings → API → Create New Token. Paste the token, or the "key" from kaggle.json.</span>
     </label>
     <label>Name for this account <span class="help">(optional)</span>
@@ -446,6 +444,7 @@ function wireAccountForm(form, onDone) {
     if (e.target.matches('[data-toggle-key]')) {
       const i = form.querySelector('[name=key]');
       i.type = i.type === 'password' ? 'text' : 'password';
+      e.target.textContent = i.type === 'password' ? 'Show' : 'Hide';
     }
   });
   form.addEventListener('submit', async (e) => {

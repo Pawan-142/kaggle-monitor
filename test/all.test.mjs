@@ -40,7 +40,7 @@ test('formatting', () => {
   assert.equal(fmtAgo('2027-01-03T12:00:00Z', now), 'in 2d');
   assert.equal(runDurationSec('2027-01-01T11:00:00Z', now), 3600);
   const n = notifText('failed', { title: 'My NB', owner: 'me', durationSec: 90, failureMessage: 'OOM' });
-  assert.equal(n.title, '❌ Run failed');
+  assert.equal(n.title, 'Run failed');
   assert.match(n.body, /My NB \(me\) after 1m 30s\nOOM/);
   assert.equal(durationSeconds('151.500s'), 151.5);
 });

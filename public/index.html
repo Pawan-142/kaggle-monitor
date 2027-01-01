@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f1419" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="Status of your Kaggle notebook runs, across accounts, with alerts when a run completes or stops." />
   <title>Kaggle Monitor</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -28,7 +30,7 @@
     <section id="main" class="screen" hidden>
       <header class="topbar">
         <div>
-          <h1>Kaggle Monitor <span id="demo-badge" class="pill tone-wait" hidden>Demo</span></h1>
+          <h1>Kaggle Monitor <span id="demo-badge" class="pill" hidden>Demo</span></h1>
           <div id="updated" class="muted small">Not loaded yet</div>
         </div>
         <div class="top-actions">
@@ -64,13 +66,13 @@
     <div class="sheet-body">
       <div class="sheet-head">
         <h2>Settings</h2>
-        <button class="icon-btn close" data-close aria-label="Close">✕</button>
+        <button class="icon-btn close" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
       </div>
 
       <h3>Accounts</h3>
       <ul id="account-list" class="rows"></ul>
       <details id="add-account">
-        <summary class="btn ghost">＋ Add account</summary>
+        <summary class="btn ghost">Add account</summary>
         <form id="add-form" class="form" autocomplete="off"></form>
       </details>
 
@@ -111,7 +113,7 @@
         <button id="exit-demo" class="btn ghost" type="button" hidden>Leave demo</button>
         <button id="forget-all" class="btn ghost danger" type="button">Remove all data from this phone</button>
       </div>
-      <p class="muted small" id="version">v1.0</p>
+      <p class="muted small" id="version">v1.1 · Not affiliated with Kaggle.</p>
     </div>
   </dialog>
 

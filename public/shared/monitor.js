@@ -74,7 +74,7 @@ export function notifText(kind, k) {
   const dur = k.durationSec ? ` after ${fmtDuration(k.durationSec)}` : '';
   let body = `${k.title || k.slug} (${k.owner})${dur}`;
   if (kind === 'failed' && k.failureMessage) body += `\n${String(k.failureMessage).slice(0, 140)}`;
-  return { title: `${t.emoji} ${t.title}`, body, tag: t.tag };
+  return { title: t.title, body, tag: t.tag };
 }
 
 // Which notebooks to ask Kaggle about this round: recent runs, plus anything last seen active.

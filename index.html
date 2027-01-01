@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Status of your Kaggle notebook runs, across accounts, with alerts when a run completes or stops." />
+  <title>Kaggle Monitor</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Sign-in screen -->
+    <section id="login" class="screen" hidden>
+      <div class="brand">
+        <img src="icons/icon.svg" alt="" width="56" height="56" />
+        <h1>Kaggle Monitor</h1>
+        <p class="muted">Your notebook runs, at a glance.</p>
+      </div>
+      <form id="login-form" class="card form" autocomplete="off"></form>
+      <button id="try-demo" class="link-btn" type="button">Try the demo first</button>
+    </section>
+
+    <!-- Main screen -->
+    <section id="main" class="screen" hidden>
+      <header class="topbar">
+        <div>
+          <h1>Kaggle Monitor <span id="demo-badge" class="pill" hidden>Demo</span></h1>
+          <div id="updated" class="muted small">Not loaded yet</div>
+        </div>
+        <div class="top-actions">
+          <button id="refresh" class="icon-btn" aria-label="Refresh" title="Refresh">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          </button>
+          <button id="open-settings" class="icon-btn" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="summary" class="summary"></div>
+      <nav id="account-chips" class="chips" aria-label="Accounts"></nav>
+      <div id="quota" class="quota-wrap"></div>
+      <div class="toolbar">
+        <nav id="filter-chips" class="chips" aria-label="Filter"></nav>
+        <input id="search" type="search" placeholder="Search notebooks" aria-label="Search notebooks" />
+      </div>
+      <div id="errors"></div>
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="muted center" hidden>No notebooks to show.</p>
+    </section>
+  </div>
+
+  <!-- Notebook detail -->
+  <dialog id="detail" class="sheet">
+    <div class="sheet-body" id="detail-body"></div>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings" class="sheet">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <h2>Settings</h2>
+        <button class="icon-btn close" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
+      </div>
+
+      <h3>Accounts</h3>
+      <ul id="account-list" class="rows"></ul>
+      <details id="add-account">
+        <summary class="btn ghost">Add account</summary>
+        <form id="add-form" class="form" autocomplete="off"></form>
+      </details>
+
+      <h3>Refresh</h3>
+      <label class="row">Check every
+        <select id="interval">
+          <option value="30">30 seconds</option>
+          <option value="60">1 minute</option>
+          <option value="300">5 minutes</option>
+          <option value="0">Only when I tap refresh</option>
+        </select>
+      </label>
+      <label class="row"><span>Alert me while the app is open</span><input id="local-alerts" type="checkbox" /></label>
+
+      <h3>Background alerts</h3>
+      <p class="muted small">Get a notification when a run <b>completes</b>, <b>fails</b> or is <b>stopped</b>, even with the app closed. Your server checks every 5 minutes.</p>
+      <div id="alerts-state" class="note"></div>
+      <form id="alerts-form" class="form" autocomplete="off">
+        <label id="secret-wrap">Owner key <span class="muted small">(filled in for you on the first phone; on another phone paste it, or your APP_SECRET if you set one)</span>
+          <input id="app-secret" type="password" autocomplete="off" />
+        </label>
+        <label class="row"><span>Phone notifications</span><input id="use-push" type="checkbox" checked /></label>
+        <label>ntfy topic <span class="muted small">(optional backup, use a long random name)</span>
+          <input id="ntfy-topic" type="text" placeholder="e.g. km-7f3k29xq" autocapitalize="off" spellcheck="false" />
+        </label>
+        <div class="btn-row">
+          <button class="btn primary" type="submit">Turn on</button>
+          <button class="btn ghost" type="button" id="alerts-test">Send test</button>
+          <button class="btn ghost danger" type="button" id="alerts-off">Turn off</button>
+        </div>
+      </form>
+      <h3>Recent alerts</h3>
+      <ul id="alert-log" class="rows"></ul>
+
+      <h3>About</h3>
+      <p class="muted small">Your Kaggle keys are kept on this phone. They go only to your own server, which passes each request to Kaggle. If you turn on background alerts, your server also keeps them so it can check while the app is closed; turning alerts off deletes them there.</p>
+      <div class="btn-row">
+        <button id="exit-demo" class="btn ghost" type="button" hidden>Leave demo</button>
+        <button id="forget-all" class="btn ghost danger" type="button">Remove all data from this phone</button>
+      </div>
+      <p class="muted small" id="version">v1.1 · Not affiliated with Kaggle.</p>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

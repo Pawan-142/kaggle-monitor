@@ -132,7 +132,7 @@ async function directCall(acct, method, body) {
   }
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 || d.code === 401) throw new Error('Kaggle rejected the username or API key.');
-  if (!r.ok || (typeof d.code === 'number' && d.code >= 400)) throw new Error(d.message || `Kaggle returned ${r.status}`);
+  if (!r.ok || (typeof d.code === 'number' && d.code >= 400)) throw new Error(d.message || d.error?.message || `Kaggle returned ${r.status}`);
   return d;
 }
 

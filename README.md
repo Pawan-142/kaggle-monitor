@@ -1,0 +1,72 @@
+# Kaggle Monitor
+
+A phone-friendly web app (installable on Android) that shows your Kaggle notebook runs:
+
+- Sign in with your own Kaggle username and API token or key. Add as many accounts as you like and switch between them, or see all at once.
+- Every notebook with its live status: Queued, Running, Complete, Failed, Stopped. Running runs show how long they have been going.
+- Weekly GPU and TPU quota per account, with the reset time.
+- Tap a notebook for details, the run log, output files, a link to open it on Kaggle, and the run history the app has seen.
+- Search, filter by status, auto-refresh (faster while something is running).
+- Alerts only for the important moments: a run **completed**, **failed** or was **stopped**.
+  - While the app is open: on-screen and phone notifications.
+  - With the app closed: your server checks every 5 minutes and sends a phone notification (Web Push). Optional backup: the free ntfy app.
+
+Try it with sample data: open the app and tap **Try the demo first**, or add `?demo` to the address.
+
+## How it works
+
+- `public/` is the app (plain HTML, CSS, JS; no build step).
+- `src/worker.js` is a small Cloudflare Worker that serves the app, passes read-only requests to Kaggle (`api.kaggle.com`, the same calls the official `kaggle` CLI makes), and runs the 5-minute alert check.
+- Your keys are stored in the app on your phone. Each request sends them to your own Worker, which passes them to Kaggle and keeps nothing. Only if you turn on background alerts does your Worker keep a copy (in your own Cloudflare KV) so it can check while the app is closed. **Turn off** in Settings deletes it.
+
+Why Cloudflare: its free plan allows a check every 5 minutes, while Vercel's free plan runs scheduled jobs once a day.
+
+## Deploy (free, about 10 minutes)
+
+You need a free Cloudflare account and a GitHub account.
+
+**From your phone**
+
+1. Put this folder in a GitHub repository (private is fine).
+2. In the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, pick the repo, keep the defaults, **Deploy**. The KV storage is created for you on the first deploy.
+3. Open the Worker → **Settings → Variables and Secrets → Add**: type **Secret**, name `APP_SECRET`, value a long random password you make up. Deploy again if asked.
+4. Open the `*.workers.dev` address on your phone in Chrome. Menu → **Add to Home screen** (or **Install app**).
+
+**From a computer instead**
+
+```sh
+cd kaggle-monitor
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put APP_SECRET
+```
+
+## Sign in
+
+1. On kaggle.com: your picture → **Settings → API → Create New Token**.
+2. In the app, enter your Kaggle username and paste the token (starts with `KGAT_`) or the `key` value from the downloaded `kaggle.json`.
+3. Add more accounts in **Settings → Add account**.
+
+## Turn on background alerts
+
+1. Install the app to your home screen first (Android needs this for reliable notifications).
+2. **Settings → Background alerts**: enter your `APP_SECRET`, keep **Phone notifications** on, tap **Turn on**, allow notifications.
+3. Tap **Send test**. You should get a notification within a few seconds.
+4. Optional backup: install the ntfy app, subscribe to a long random topic name, and enter the same name in the app.
+
+If phone notifications stop, open Android Settings → Apps → Chrome (or Kaggle Monitor) → Battery → **Unrestricted**.
+
+## Limits
+
+- Kaggle's API has no way to list past versions of a notebook, so "run history" is built from what the app and your server have seen since you set it up.
+- Background checks run every 5 minutes, so an alert can arrive up to about 5 minutes after a run ends. Durations are measured from the run's start time to when the check saw it end.
+- Each check looks at notebooks that ran in the last 7 days or were last seen running (up to 12 per account), to stay inside Cloudflare's free limits.
+- Stopping or starting runs from the app is not included: Kaggle's API doesn't expose the session id needed to stop a run.
+
+## Tests
+
+```sh
+node --test test/*.test.mjs
+```
+
+The tests use mocked Kaggle responses: status changes, alert rules (no repeats, no alert on first look), both sign-in types, the Kaggle proxy, Web Push encryption and signing, and clean-up when alerts are turned off.

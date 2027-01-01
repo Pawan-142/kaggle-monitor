@@ -1,0 +1,766 @@
+import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js';
+import { mockApi, DEMO_ACCOUNTS } from './demo.js';
+
+// ---------- storage ----------
+const LS = {
+  get(k, d) {
+    try {
+      const v = localStorage.getItem('km.' + k);
+      return v == null ? d : JSON.parse(v);
+    } catch {
+      return d;
+    }
+  },
+  set(k, v) {
+    try {
+      localStorage.setItem('km.' + k, JSON.stringify(v));
+    } catch {
+      /* storage blocked */
+    }
+  },
+  del(k) {
+    try {
+      localStorage.removeItem('km.' + k);
+    } catch {
+      /* storage blocked */
+    }
+  },
+};
+
+const COLORS = ['#20beff', '#f0b43c', '#b57cff', '#3ccf7e', '#ff7a59'];
+const DEMO = !!window.__KM_DEMO__ || new URLSearchParams(location.search).has('demo') || LS.get('demo', false);
+const NO_SERVER = location.protocol === 'file:' || !!window.__KM_NO_SERVER__;
+
+const S = {
+  accounts: DEMO ? DEMO_ACCOUNTS : LS.get('accounts', []),
+  settings: Object.assign({ interval: 60, localAlerts: true, accountFilter: 'all', statusFilter: 'all' }, LS.get('settings', {})),
+  data: {}, // accountId -> { kernels, quota, error, loadedAt }
+  seen: LS.get(DEMO ? 'demo.seen' : 'seen', {}), // accountId -> ref -> {status,lastRunTime}
+  hist: LS.get(DEMO ? 'demo.hist' : 'hist', {}), // ref -> [{status,lastRunTime,at,durationSec}]
+  loading: false,
+  lastLoad: null,
+  timer: null,
+  search: '',
+  config: null,
+};
+if (!S.settings.deviceId) {
+  const b = crypto.getRandomValues(new Uint8Array(12));
+  S.settings.deviceId = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  LS.set('settings', S.settings);
+}
+const saveSettings = () => LS.set('settings', S.settings);
+const saveAccounts = () => !DEMO && LS.set('accounts', S.accounts);
+const saveSeen = () => LS.set(DEMO ? 'demo.seen' : 'seen', S.seen);
+const saveHist = () => LS.set(DEMO ? 'demo.hist' : 'hist', S.hist);
+
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const h = (html) => {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content;
+};
+function toast(msg, ms = 2600) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+const fmtDate = (iso) => {
+  const d = new Date(iso);
+  return isNaN(d) ? '—' : d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+};
+const secs = (v) => {
+  if (v == null) return null;
+  const m = String(v).match(/^(-?\d+(?:\.\d+)?)s$/);
+  return typeof v === 'number' ? v : m ? parseFloat(m[1]) : null;
+};
+const kaggleUrl = (k) => `https://www.kaggle.com/code/${encodeURIComponent(k.owner)}/${encodeURIComponent(k.slug)}`;
+const acctById = (id) => S.accounts.find((a) => a.id === id);
+
+async function pool(items, n, fn) {
+  const out = [];
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) {
+        const idx = i++;
+        out[idx] = await fn(items[idx]).catch((e) => ({ __error: e }));
+      }
+    }),
+  );
+  return out;
+}
+
+// ---------- API ----------
+async function kcall(acct, method, body = {}) {
+  if (DEMO) return mockApi(acct, method, body);
+  if (NO_SERVER) throw new Error('This copy of the app has no server. Open it from your deployed address.');
+  const r = await fetch('api/kaggle/' + method, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Kaggle-Username': acct.username, 'X-Kaggle-Key': acct.key },
+    body: JSON.stringify(body),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.message || `Request failed (${r.status})`);
+  return d;
+}
+const listBody = (pageSize = 50) => ({ group: 'PROFILE', sortBy: 'DATE_RUN', pageSize, pageToken: '', user: '', language: 'all', kernelType: 'all', outputType: 'all', search: '', dataset: '', competition: '', parentKernel: '' });
+
+async function serverApi(path, opts = {}) {
+  const r = await fetch('api/' + path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', 'X-App-Secret': S.settings.appSecret || '', ...(opts.headers || {}) },
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.message || `Request failed (${r.status})`);
+  return d;
+}
+
+// ---------- loading ----------
+async function loadAccount(acct) {
+  const prevSeen = S.seen[acct.id] || {};
+  const prevData = S.data[acct.id];
+  const [list, quota] = await Promise.all([kcall(acct, 'ListKernels', listBody(50)), kcall(acct, 'GetAcceleratorQuotaStatistics', {}).catch(() => null)]);
+  const kernels = (list.kernels || []).map((k) => {
+    const ref = k.ref || `${k.author}/${k.slug}`;
+    const [owner, slug] = ref.split('/');
+    const old = prevData?.kernels?.find((x) => x.ref === ref);
+    return { ...k, ref, owner, slug, accountId: acct.id, status: old?.status || 'UNKNOWN', failureMessage: old?.failureMessage || '', checkedAt: old?.checkedAt };
+  });
+  // Always check the 6 most recent plus anything that ran in the last 14 days or was running.
+  const recent = pickForStatus(kernels, prevSeen, Date.now(), { days: 14, max: 20 });
+  const toCheck = [...new Set([...kernels.slice(0, 6), ...recent])];
+  const results = await pool(toCheck, 4, (k) => kcall(acct, 'GetKernelSessionStatus', { userName: k.owner, kernelSlug: k.slug }));
+  const now = Date.now();
+  const events = [];
+  toCheck.forEach((k, i) => {
+    const r = results[i];
+    if (!r || r.__error) return;
+    k.status = r.status || 'UNKNOWN';
+    k.failureMessage = r.failureMessage || '';
+    k.checkedAt = new Date(now).toISOString();
+    const prev = prevSeen[k.ref];
+    const cur = { status: k.status, lastRunTime: k.lastRunTime || '' };
+    const kind = eventKind(prev, cur);
+    if (kind) events.push({ kind, k });
+    if (TERMINAL.has(k.status) && (!prev || prev.lastRunTime !== cur.lastRunTime || !TERMINAL.has(prev.status))) {
+      addHistory(k, prev && ACTIVE.has(prev.status) ? runDurationSec(k.lastRunTime, now) : null, now);
+    }
+    if (ACTIVE.has(k.status)) cur.activeSince = prev?.activeSince && prev.lastRunTime === cur.lastRunTime ? prev.activeSince : new Date(now).toISOString();
+    prevSeen[k.ref] = cur;
+  });
+  S.seen[acct.id] = prevSeen;
+  S.data[acct.id] = { kernels, quota, error: null, loadedAt: now };
+  return events;
+}
+
+function addHistory(k, durationSec, now) {
+  const list = S.hist[k.ref] || [];
+  if (list[0] && list[0].lastRunTime === k.lastRunTime && list[0].status === k.status) return;
+  list.unshift({ status: k.status, lastRunTime: k.lastRunTime, at: new Date(now).toISOString(), durationSec, version: k.currentVersionNumber });
+  S.hist[k.ref] = list.slice(0, 15);
+}
+
+async function refresh({ quiet = false } = {}) {
+  if (S.loading || !S.accounts.length) return;
+  S.loading = true;
+  $('#refresh').classList.add('spin');
+  const all = await Promise.all(
+    S.accounts.map((a) =>
+      loadAccount(a).catch((e) => {
+        S.data[a.id] = { ...(S.data[a.id] || { kernels: [] }), error: e.message };
+        return [];
+      }),
+    ),
+  );
+  saveSeen();
+  saveHist();
+  S.lastLoad = Date.now();
+  S.loading = false;
+  $('#refresh').classList.remove('spin');
+  render();
+  const events = all.flat();
+  for (const ev of events) alertLocal(ev);
+  if (!quiet && !events.length && document.visibilityState === 'visible') {
+    const errs = S.accounts.filter((a) => S.data[a.id]?.error).length;
+    if (errs) toast(`Couldn't reach ${errs} account${errs > 1 ? 's' : ''}`);
+  }
+  schedule();
+}
+
+async function alertLocal({ kind, k }) {
+  const n = notifText(kind, { ...k, durationSec: null });
+  toast(`${n.title}: ${k.title}`, 4000);
+  if (!S.settings.localAlerts || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const opts = { body: n.body, tag: `${k.ref}:${k.lastRunTime}`, data: { url: kaggleUrl(k) }, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png' };
+    if (reg) await reg.showNotification(n.title, opts);
+    else new Notification(n.title, opts);
+  } catch {
+    /* ignore */
+  }
+}
+
+function schedule() {
+  clearTimeout(S.timer);
+  let sec = Number(S.settings.interval) || 0;
+  if (!sec) return;
+  // Check more often while something is running.
+  const anyActive = Object.values(S.data).some((d) => d.kernels?.some((k) => ACTIVE.has(k.status)));
+  if (anyActive) sec = Math.min(sec, 30);
+  S.timer = setTimeout(() => {
+    if (document.visibilityState === 'visible') refresh({ quiet: true });
+    else schedule();
+  }, sec * 1000);
+}
+
+// ---------- rendering ----------
+function allKernels() {
+  const ids = S.settings.accountFilter === 'all' ? S.accounts.map((a) => a.id) : [S.settings.accountFilter];
+  const out = [];
+  for (const id of ids) for (const k of S.data[id]?.kernels || []) out.push(k);
+  out.sort((a, b) => {
+    const pa = ACTIVE.has(a.status) ? 0 : 1;
+    const pb = ACTIVE.has(b.status) ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    return (Date.parse(b.lastRunTime || '') || 0) - (Date.parse(a.lastRunTime || '') || 0);
+  });
+  return out;
+}
+
+const FILTERS = [
+  ['all', 'All'],
+  ['active', 'Running'],
+  ['done', 'Complete'],
+  ['bad', 'Failed / stopped'],
+];
+function matchFilter(k) {
+  const f = S.settings.statusFilter;
+  if (f === 'active' && !ACTIVE.has(k.status)) return false;
+  if (f === 'done' && k.status !== 'COMPLETE') return false;
+  if (f === 'bad' && !['ERROR', 'CANCEL_ACKNOWLEDGED'].includes(k.status)) return false;
+  const q = S.search.trim().toLowerCase();
+  if (q && !`${k.title} ${k.slug} ${k.owner}`.toLowerCase().includes(q)) return false;
+  return true;
+}
+
+function render() {
+  const hasAccounts = S.accounts.length > 0;
+  $('#login').hidden = hasAccounts;
+  $('#main').hidden = !hasAccounts;
+  $('#demo-badge').hidden = !DEMO;
+  $('#exit-demo').hidden = !DEMO || !!window.__KM_DEMO__;
+  if (!hasAccounts) return renderLogin();
+
+  if (S.settings.accountFilter !== 'all' && !acctById(S.settings.accountFilter)) S.settings.accountFilter = 'all';
+  const ks = allKernels();
+  const day = Date.now() - 86400000;
+  const running = ks.filter((k) => k.status === 'RUNNING').length;
+  const queued = ks.filter((k) => k.status === 'QUEUED' || k.status === 'CANCEL_REQUESTED').length;
+  const bad = ks.filter((k) => ['ERROR', 'CANCEL_ACKNOWLEDGED'].includes(k.status) && Date.parse(k.lastRunTime) > day).length;
+  $('#summary').replaceChildren(
+    h(`<div class="stat"><b style="color:var(--run)">${running}</b><span>Running</span></div>
+       <div class="stat"><b style="color:var(--wait)">${queued}</b><span>Queued</span></div>
+       <div class="stat"><b style="color:var(--bad)">${bad}</b><span>Failed · 24h</span></div>`),
+  );
+
+  const chips = [`<button class="chip" data-acct="all" aria-pressed="${S.settings.accountFilter === 'all'}">All accounts</button>`];
+  for (const a of S.accounts) {
+    chips.push(`<button class="chip" data-acct="${esc(a.id)}" aria-pressed="${S.settings.accountFilter === a.id}"><span class="dot" style="background:${esc(a.color)}"></span>${esc(a.label || a.username)}</button>`);
+  }
+  $('#account-chips').innerHTML = S.accounts.length > 1 ? chips.join('') : '';
+
+  $('#filter-chips').innerHTML = FILTERS.map(([v, l]) => `<button class="chip" data-filter="${v}" aria-pressed="${S.settings.statusFilter === v}">${l}</button>`).join('');
+
+  renderQuota();
+
+  const errs = S.accounts.filter((a) => S.data[a.id]?.error && (S.settings.accountFilter === 'all' || S.settings.accountFilter === a.id));
+  $('#errors').innerHTML = errs.map((a) => `<div class="errbox"><b>${esc(a.label || a.username)}:</b> ${esc(S.data[a.id].error)}</div>`).join('');
+
+  const shown = ks.filter(matchFilter);
+  const multi = S.accounts.length > 1;
+  $('#list').innerHTML = shown
+    .map((k) => {
+      const m = statusMeta(k.status);
+      const a = acctById(k.accountId);
+      const running = ACTIVE.has(k.status);
+      const since = running ? `running ${fmtDuration((Date.now() - Date.parse(k.lastRunTime)) / 1000)}` : `ran ${fmtAgo(k.lastRunTime)}`;
+      const badges = [k.enableGpu && 'GPU', k.enableTpu && 'TPU', k.isPrivate === false && 'Public'].filter(Boolean);
+      return `<li class="item tone-${m.tone}" data-ref="${esc(k.ref)}" data-acct="${esc(k.accountId)}" tabindex="0">
+        <div class="item-top">
+          <div class="item-title">${esc(k.title || k.slug)}</div>
+          <span class="pill tone-${m.tone}">${esc(m.label)}</span>
+        </div>
+        <div class="item-meta">
+          ${multi ? `<span><span class="dot" style="background:${esc(a?.color)}"></span> ${esc(a?.label || k.owner)}</span>` : ''}
+          <span>${esc(since)}</span>
+          ${k.currentVersionNumber ? `<span>v${esc(k.currentVersionNumber)}</span>` : ''}
+          ${badges.map((b) => `<span class="badge">${b}</span>`).join('')}
+        </div>
+        ${k.failureMessage && !running ? `<div class="item-fail">${esc(k.failureMessage)}</div>` : ''}
+      </li>`;
+    })
+    .join('');
+  const anyLoaded = S.accounts.some((a) => S.data[a.id]);
+  $('#empty').hidden = !anyLoaded || shown.length > 0;
+  $('#empty').textContent = ks.length ? 'Nothing matches this filter.' : 'No notebooks on this account yet.';
+  updateUpdated();
+}
+
+function renderQuota() {
+  const ids = S.settings.accountFilter === 'all' ? S.accounts.map((a) => a.id) : [S.settings.accountFilter];
+  const blocks = [];
+  for (const id of ids) {
+    const q = S.data[id]?.quota;
+    if (!q) continue;
+    const a = acctById(id);
+    const row = (name, qq) => {
+      if (!qq) return '';
+      const used = secs(qq.timeUsed) || 0;
+      const total = secs(qq.totalTimeAllowed) || 0;
+      if (!total) return '';
+      const pct = Math.min(100, (used / total) * 100);
+      const cls = pct >= 100 ? 'full' : pct >= 80 ? 'high' : '';
+      return `<div class="qrow"><span>${name}</span><div class="bar"><i class="${cls}" style="width:${pct.toFixed(1)}%"></i></div><span>${(used / 3600).toFixed(1)} / ${(total / 3600).toFixed(0)} h</span></div>`;
+    };
+    const rows = row('GPU', q.gpuQuota) + row('TPU', q.tpuQuota);
+    if (!rows) continue;
+    const reset = q.quotaRefreshTime ? `resets ${fmtAgo(q.quotaRefreshTime)}` : '';
+    blocks.push(`<div class="quota"><div class="qhead"><span>${ids.length > 1 || S.accounts.length > 1 ? `<span class="dot" style="background:${esc(a?.color)}"></span> ${esc(a?.label || a?.username)} · ` : ''}Weekly quota</span><span class="muted" title="${esc(fmtDate(q.quotaRefreshTime))}">${esc(reset)}</span></div>${rows}</div>`);
+  }
+  $('#quota').innerHTML = blocks.join('');
+}
+
+function updateUpdated() {
+  $('#updated').textContent = S.loading ? 'Updating…' : S.lastLoad ? `Updated ${fmtAgo(S.lastLoad)}` : 'Not loaded yet';
+}
+
+// ---------- detail sheet ----------
+async function openDetail(acctId, ref) {
+  const acct = acctById(acctId);
+  const k = S.data[acctId]?.kernels?.find((x) => x.ref === ref);
+  if (!acct || !k) return;
+  const m = statusMeta(k.status);
+  const running = ACTIVE.has(k.status);
+  const hist = S.hist[k.ref] || [];
+  const lastDur = hist.find((x) => x.lastRunTime === k.lastRunTime)?.durationSec;
+  const body = $('#detail-body');
+  body.innerHTML = `
+    <div class="sheet-head">
+      <h2>${esc(k.title || k.slug)}</h2>
+      <button class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <p><span class="pill tone-${m.tone}">${esc(m.label)}</span></p>
+    ${k.failureMessage ? `<div class="errbox">${esc(k.failureMessage)}</div>` : ''}
+    <dl class="kv">
+      <dt>Account</dt><dd>${esc(acct.label || acct.username)} (${esc(acct.username)})</dd>
+      <dt>Notebook</dt><dd>${esc(k.ref)}</dd>
+      <dt>Last run started</dt><dd>${esc(fmtDate(k.lastRunTime))} · ${esc(fmtAgo(k.lastRunTime))}</dd>
+      ${running ? `<dt>Running for</dt><dd>${esc(fmtDuration((Date.now() - Date.parse(k.lastRunTime)) / 1000))}</dd>` : ''}
+      ${!running && lastDur ? `<dt>Took about</dt><dd>${esc(fmtDuration(lastDur))}</dd>` : ''}
+      <dt>Version</dt><dd>${k.currentVersionNumber ? 'v' + esc(k.currentVersionNumber) : '—'}</dd>
+      <dt>Setup</dt><dd>${[k.kernelType, k.language, k.enableGpu && 'GPU', k.enableTpu && 'TPU', k.enableInternet && 'Internet on', k.isPrivate ? 'Private' : 'Public'].filter(Boolean).map(esc).join(' · ')}</dd>
+      <dt>Status checked</dt><dd>${k.checkedAt ? esc(fmtAgo(k.checkedAt)) : 'not yet'}</dd>
+    </dl>
+    <div class="btn-row">
+      <a class="btn primary" href="${esc(kaggleUrl(k))}" target="_blank" rel="noopener">Open on Kaggle</a>
+      <button class="btn ghost" id="d-check">Check now</button>
+      <button class="btn ghost" id="d-log">Log &amp; outputs</button>
+    </div>
+    <div id="d-out"></div>
+    <h3>Run history on this phone</h3>
+    ${
+      hist.length
+        ? `<ul class="rows">${hist
+            .map((x) => {
+              const mm = statusMeta(x.status);
+              return `<li><span>${esc(fmtDate(x.lastRunTime))}${x.version ? ` · v${esc(x.version)}` : ''}${x.durationSec ? ` · ${esc(fmtDuration(x.durationSec))}` : ''}</span><span class="pill tone-${mm.tone}">${esc(mm.label)}</span></li>`;
+            })
+            .join('')}</ul>`
+        : '<p class="muted small">Runs show up here as the app sees them finish.</p>'
+    }`;
+  $('#detail').showModal();
+
+  $('#d-check').onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      const r = await kcall(acct, 'GetKernelSessionStatus', { userName: k.owner, kernelSlug: k.slug });
+      k.status = r.status || 'UNKNOWN';
+      k.failureMessage = r.failureMessage || '';
+      k.checkedAt = new Date().toISOString();
+      render();
+      openDetail(acctId, ref);
+    } catch (err) {
+      toast(err.message);
+      e.target.disabled = false;
+    }
+  };
+  $('#d-log').onclick = async (e) => {
+    e.target.disabled = true;
+    const out = $('#d-out');
+    out.innerHTML = '<p class="muted small">Loading…</p>';
+    try {
+      const r = await kcall(acct, 'ListKernelSessionOutput', { userName: k.owner, kernelSlug: k.slug, pageSize: 50, pageToken: '' });
+      const text = parseLog(r.log);
+      const files = r.files || [];
+      out.innerHTML = `
+        <h3>Log (last lines)</h3>
+        ${text ? `<pre class="log">${esc(text)}</pre>` : '<p class="muted small">No log yet. Kaggle shares the log once a run has finished.</p>'}
+        <h3>Output files</h3>
+        ${
+          files.length
+            ? `<ul class="rows">${files.map((f) => `<li><span>${esc(f.fileName)}</span>${/^https:\/\//.test(f.url || '') ? `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">Download</a>` : ''}</li>`).join('')}</ul>`
+            : '<p class="muted small">No output files.</p>'
+        }`;
+    } catch (err) {
+      out.innerHTML = `<p class="err">${esc(err.message)}</p>`;
+      e.target.disabled = false;
+    }
+  };
+}
+
+// ---------- accounts ----------
+function accountFormHtml(prefix, submitLabel) {
+  return `
+    <label>Kaggle username
+      <input name="username" type="text" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="your-kaggle-username" />
+    </label>
+    <label>API token or key
+      <span class="key-wrap"><input name="key" type="password" required autocomplete="off" spellcheck="false" placeholder="KGAT_… or key from kaggle.json" /><button type="button" class="icon-btn" data-toggle-key aria-label="Show">👁</button></span>
+      <span class="help">On kaggle.com: Settings → API → Create New Token. Paste the token, or the "key" from kaggle.json.</span>
+    </label>
+    <label>Name for this account <span class="help">(optional)</span>
+      <input name="label" type="text" placeholder="e.g. Main, Lab" />
+    </label>
+    <p class="err" data-err hidden></p>
+    <button class="btn primary" type="submit">${submitLabel}</button>
+    <p class="help">Your key stays on this phone. It only goes to your own server, which passes requests on to Kaggle.</p>`;
+}
+
+function wireAccountForm(form, onDone) {
+  form.addEventListener('click', (e) => {
+    if (e.target.matches('[data-toggle-key]')) {
+      const i = form.querySelector('[name=key]');
+      i.type = i.type === 'password' ? 'text' : 'password';
+    }
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const username = String(fd.get('username') || '').trim();
+    const key = String(fd.get('key') || '').trim();
+    const label = String(fd.get('label') || '').trim();
+    const err = form.querySelector('[data-err]');
+    err.hidden = true;
+    if (S.accounts.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
+      err.textContent = 'That account is already added.';
+      err.hidden = false;
+      return;
+    }
+    const btn = form.querySelector('[type=submit]');
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    const acct = { id: 'a' + Date.now().toString(36), username, key, label, color: COLORS[S.accounts.length % COLORS.length], authType: /^KGAT_/i.test(key) ? 'token' : 'key' };
+    try {
+      await kcall(acct, 'ListKernels', listBody(1));
+      S.accounts.push(acct);
+      saveAccounts();
+      form.reset();
+      onDone?.(acct);
+      toast(`Added ${label || username}`);
+      syncAlerts();
+      refresh({ quiet: true });
+      render();
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = btn.dataset.label;
+    }
+  });
+  form.querySelector('[type=submit]').dataset.label = form.querySelector('[type=submit]').textContent;
+}
+
+function renderLogin() {
+  const f = $('#login-form');
+  if (!f.dataset.ready) {
+    f.innerHTML = accountFormHtml('l', 'Sign in');
+    wireAccountForm(f);
+    f.dataset.ready = '1';
+  }
+}
+
+function renderAccountList() {
+  $('#account-list').innerHTML = S.accounts
+    .map(
+      (a) => `<li><span><span class="dot" style="background:${esc(a.color)}"></span> <b>${esc(a.label || a.username)}</b> <span class="muted small">${esc(a.username)} · ${a.authType === 'token' ? 'token' : 'key'} •••${esc((a.key || '').slice(-4))}</span></span>
+      ${DEMO ? '' : `<button class="btn ghost danger" data-remove="${esc(a.id)}">Remove</button>`}</li>`,
+    )
+    .join('');
+}
+
+// ---------- background alerts ----------
+async function loadConfig() {
+  if (DEMO || NO_SERVER) return null;
+  try {
+    S.config = await fetch('api/config').then((r) => r.json());
+  } catch {
+    S.config = null;
+  }
+  return S.config;
+}
+
+function urlB64ToUint8Array(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+async function getPushSubscription(create) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('This browser has no push support. Use Chrome, or add an ntfy topic.');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub && create) {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error('Notifications are blocked for this app. Allow them in Chrome site settings.');
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(S.config.vapidPublicKey) });
+  }
+  return sub;
+}
+
+async function renderAlerts() {
+  const st = $('#alerts-state');
+  const form = $('#alerts-form');
+  $('#app-secret').value = S.settings.appSecret || '';
+  $('#ntfy-topic').value = S.settings.ntfyTopic || '';
+  $('#use-push').checked = S.settings.usePush !== false;
+  if (DEMO) {
+    st.textContent = 'Background alerts need your own server. In the demo, alerts show while the app is open.';
+    form.hidden = true;
+    $('#alert-log').innerHTML = '';
+    return;
+  }
+  form.hidden = false;
+  const cfg = S.config || (await loadConfig());
+  if (!cfg) {
+    st.textContent = "Can't reach your server.";
+    return;
+  }
+  if (!cfg.alerts) {
+    st.innerHTML = 'Your server is missing its <b>KV</b> storage or <b>APP_SECRET</b>. See the README, step 3.';
+    form.hidden = true;
+    return;
+  }
+  if (!S.settings.alertsOn) {
+    st.textContent = 'Off.';
+    $('#alert-log').innerHTML = '';
+    return;
+  }
+  try {
+    const w = await serverApi('watch?id=' + S.settings.deviceId);
+    const ch = [w.push && 'phone notifications', w.ntfy && 'ntfy'].filter(Boolean).join(' + ');
+    const when = w.meta?.lastCheck ? ` Last check ${fmtAgo(w.meta.lastCheck)}.` : ' First check within 5 minutes.';
+    const errs = Object.entries(w.meta?.errors || {});
+    st.innerHTML = w.on
+      ? `<b>On</b> for ${esc(w.accounts.join(', '))} via ${esc(ch || 'nothing')}.${esc(when)}${errs.length ? `<br><span class="err">${errs.map(([u, m]) => `${esc(u)}: ${esc(m)}`).join('<br>')}</span>` : ''}`
+      : 'Off on the server. Tap Turn on again.';
+    const ev = await serverApi('watch/events?id=' + S.settings.deviceId);
+    $('#alert-log').innerHTML = ev.events.length
+      ? ev.events
+          .slice(0, 20)
+          .map((e) => {
+            const m = statusMeta(e.status);
+            return `<li><span><b>${esc(e.title)}</b><br><span class="muted small">${esc(e.account)} · ${esc(fmtDate(e.at))}${e.durationSec ? ' · ' + esc(fmtDuration(e.durationSec)) : ''}</span></span><span class="pill tone-${m.tone}">${esc(m.label)}</span></li>`;
+          })
+          .join('')
+      : '<li class="muted small">No alerts yet.</li>';
+  } catch (e) {
+    st.innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  }
+}
+
+async function turnOnAlerts() {
+  S.settings.appSecret = $('#app-secret').value.trim();
+  S.settings.ntfyTopic = $('#ntfy-topic').value.trim();
+  S.settings.usePush = $('#use-push').checked;
+  saveSettings();
+  const cfg = S.config || (await loadConfig());
+  if (!cfg?.alerts) throw new Error('Server alerts are not set up yet.');
+  const sub = S.settings.usePush ? await getPushSubscription(true) : null;
+  await serverApi('watch', {
+    method: 'POST',
+    body: JSON.stringify({
+      id: S.settings.deviceId,
+      subscription: sub ? sub.toJSON() : null,
+      ntfyTopic: S.settings.ntfyTopic,
+      accounts: S.accounts.map((a) => ({ username: a.username, key: a.key })),
+    }),
+  });
+  S.settings.alertsOn = true;
+  saveSettings();
+}
+
+// Keep the server's copy of the accounts in step with this phone.
+async function syncAlerts() {
+  if (DEMO || !S.settings.alertsOn) return;
+  try {
+    if (!S.accounts.length) {
+      await serverApi('watch?id=' + S.settings.deviceId, { method: 'DELETE' });
+      S.settings.alertsOn = false;
+      saveSettings();
+      return;
+    }
+    await turnOnAlerts();
+  } catch (e) {
+    toast('Alerts not updated: ' + e.message, 4000);
+  }
+}
+
+// ---------- events ----------
+function wire() {
+  $('#refresh').onclick = () => refresh();
+  $('#open-settings').onclick = async () => {
+    renderAccountList();
+    $('#interval').value = String(S.settings.interval);
+    $('#local-alerts').checked = !!S.settings.localAlerts;
+    $('#settings').showModal();
+    renderAlerts();
+  };
+  $('#try-demo').onclick = () => {
+    LS.set('demo', true);
+    location.reload();
+  };
+  $('#exit-demo').onclick = () => {
+    LS.del('demo');
+    LS.del('demo.seen');
+    LS.del('demo.hist');
+    location.href = location.pathname;
+  };
+  $('#forget-all').onclick = async () => {
+    if (!confirm('Remove all accounts and settings from this phone?')) return;
+    if (S.settings.alertsOn && !DEMO) await serverApi('watch?id=' + S.settings.deviceId, { method: 'DELETE' }).catch(() => {});
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('km.'))
+      .forEach((k) => localStorage.removeItem(k));
+    location.href = location.pathname;
+  };
+
+  document.addEventListener('click', (e) => {
+    const close = e.target.closest('[data-close]');
+    if (close) close.closest('dialog')?.close();
+    const chip = e.target.closest('[data-acct].chip');
+    if (chip) {
+      S.settings.accountFilter = chip.dataset.acct;
+      saveSettings();
+      render();
+    }
+    const f = e.target.closest('[data-filter]');
+    if (f) {
+      S.settings.statusFilter = f.dataset.filter;
+      saveSettings();
+      render();
+    }
+    const item = e.target.closest('.item');
+    if (item) openDetail(item.dataset.acct, item.dataset.ref);
+    const rm = e.target.closest('[data-remove]');
+    if (rm) {
+      const a = acctById(rm.dataset.remove);
+      if (a && confirm(`Remove ${a.label || a.username} from this app?`)) {
+        S.accounts = S.accounts.filter((x) => x.id !== a.id);
+        delete S.data[a.id];
+        delete S.seen[a.id];
+        saveAccounts();
+        saveSeen();
+        renderAccountList();
+        render();
+        syncAlerts();
+        if (!S.accounts.length) $('#settings').close();
+      }
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.classList?.contains('item')) openDetail(e.target.dataset.acct, e.target.dataset.ref);
+  });
+  // Close a sheet by tapping the dimmed area.
+  for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => e.target === d && d.close());
+
+  $('#search').addEventListener('input', (e) => {
+    S.search = e.target.value;
+    render();
+  });
+  $('#interval').onchange = (e) => {
+    S.settings.interval = Number(e.target.value);
+    saveSettings();
+    schedule();
+  };
+  $('#local-alerts').onchange = async (e) => {
+    S.settings.localAlerts = e.target.checked;
+    saveSettings();
+    if (e.target.checked && 'Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+  };
+
+  const addForm = $('#add-form');
+  addForm.innerHTML = accountFormHtml('a', 'Add account');
+  wireAccountForm(addForm, () => {
+    $('#add-account').open = false;
+    renderAccountList();
+  });
+
+  $('#alerts-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || e.target.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      await turnOnAlerts();
+      toast('Background alerts are on');
+    } catch (err) {
+      toast(err.message, 4500);
+    } finally {
+      btn.disabled = false;
+      renderAlerts();
+    }
+  });
+  $('#alerts-test').onclick = async () => {
+    try {
+      await serverApi('watch/test?id=' + S.settings.deviceId, { method: 'POST' });
+      toast('Test sent. It should arrive in a few seconds.');
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+  $('#alerts-off').onclick = async () => {
+    try {
+      await serverApi('watch?id=' + S.settings.deviceId, { method: 'DELETE' });
+      const sub = await getPushSubscription(false).catch(() => null);
+      await sub?.unsubscribe();
+    } catch (e) {
+      toast(e.message);
+    }
+    S.settings.alertsOn = false;
+    saveSettings();
+    renderAlerts();
+    toast('Background alerts are off');
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && S.accounts.length && (!S.lastLoad || Date.now() - S.lastLoad > 20000)) refresh({ quiet: true });
+  });
+  setInterval(() => !$('#main').hidden && updateUpdated(), 15000);
+}
+
+// ---------- start ----------
+if ('serviceWorker' in navigator && !NO_SERVER && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+wire();
+render();
+if (S.accounts.length) refresh({ quiet: true });
+if (DEMO && S.settings.localAlerts && 'Notification' in window && Notification.permission === 'default') {
+  // Ask once in the demo so the "run complete" alert can show.
+  setTimeout(() => toast('Tip: allow notifications to see alerts'), 1500);
+}

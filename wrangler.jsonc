@@ -1,0 +1,11 @@
+{
+  // Cloudflare Worker: serves the app, proxies Kaggle, and checks runs every 5 minutes for alerts.
+  "name": "kaggle-monitor",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Storage for background alerts. Wrangler creates this KV namespace on the first deploy.
+  "kv_namespaces": [{ "binding": "KV" }],
+  "observability": { "enabled": false }
+}

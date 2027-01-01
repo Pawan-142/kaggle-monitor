@@ -30,6 +30,8 @@ const LS = {
 const COLORS = ['#20beff', '#f0b43c', '#b57cff', '#3ccf7e', '#ff7a59'];
 const DEMO = !!window.__KM_DEMO__ || new URLSearchParams(location.search).has('demo') || LS.get('demo', false);
 const NO_SERVER = location.protocol === 'file:' || !!window.__KM_NO_SERVER__;
+// Static hosting (GitHub Pages): no server, so the app calls Kaggle straight from the browser.
+const DIRECT = !DEMO && !NO_SERVER && (location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('direct'));
 
 const S = {
   accounts: DEMO ? DEMO_ACCOUNTS : LS.get('accounts', []),
@@ -98,6 +100,7 @@ async function pool(items, n, fn) {
 async function kcall(acct, method, body = {}) {
   if (DEMO) return mockApi(acct, method, body);
   if (NO_SERVER) throw new Error('This copy of the app has no server. Open it from your deployed address.');
+  if (DIRECT) return directCall(acct, method, body);
   const r = await fetch('api/kaggle/' + method, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Kaggle-Username': acct.username, 'X-Kaggle-Key': acct.key },
@@ -107,6 +110,32 @@ async function kcall(acct, method, body = {}) {
   if (!r.ok) throw new Error(d.message || `Request failed (${r.status})`);
   return d;
 }
+function authHeader(username, key) {
+  const k = String(key || '').trim();
+  if (/^KGAT_/i.test(k)) return 'Bearer ' + k;
+  const bytes = new TextEncoder().encode(`${String(username || '').trim()}:${k}`);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return 'Basic ' + btoa(bin);
+}
+
+async function directCall(acct, method, body) {
+  let r;
+  try {
+    r = await fetch('https://api.kaggle.com/v1/kernels.KernelsApiService/' + method, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: authHeader(acct.username, acct.key) },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Kaggle blocked this request from the browser. The GitHub Pages version can't reach it; the Cloudflare version can.");
+  }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 || d.code === 401) throw new Error('Kaggle rejected the username or API key.');
+  if (!r.ok || (typeof d.code === 'number' && d.code >= 400)) throw new Error(d.message || `Kaggle returned ${r.status}`);
+  return d;
+}
+
 const listBody = (pageSize = 50) => ({ group: 'PROFILE', sortBy: 'DATE_RUN', pageSize, pageToken: '', user: '', language: 'all', kernelType: 'all', outputType: 'all', search: '', dataset: '', competition: '', parentKernel: '' });
 
 async function serverApi(path, opts = {}) {
@@ -436,7 +465,7 @@ function accountFormHtml(prefix, submitLabel) {
     </label>
     <p class="err" data-err hidden></p>
     <button class="btn primary" type="submit">${submitLabel}</button>
-    <p class="help">Your key stays on this phone. It only goes to your own server, which passes requests on to Kaggle.</p>`;
+    <p class="help">${DIRECT ? 'Your key stays on this phone and goes only to Kaggle.' : 'Your key stays on this phone. It only goes to your own server, which passes requests on to Kaggle.'}</p>`;
 }
 
 function wireAccountForm(form, onDone) {
@@ -505,7 +534,7 @@ function renderAccountList() {
 
 // ---------- background alerts ----------
 async function loadConfig() {
-  if (DEMO || NO_SERVER) return null;
+  if (DEMO || NO_SERVER || DIRECT) return null;
   try {
     S.config = await fetch('api/config').then((r) => r.json());
   } catch {
@@ -540,6 +569,12 @@ async function renderAlerts() {
   $('#use-push').checked = S.settings.usePush !== false;
   if (DEMO) {
     st.textContent = 'Background alerts need your own server. In the demo, alerts show while the app is open.';
+    form.hidden = true;
+    $('#alert-log').innerHTML = '';
+    return;
+  }
+  if (DIRECT) {
+    st.textContent = 'Background alerts need the Cloudflare version of this app. Here, alerts show while the app is open.';
     form.hidden = true;
     $('#alert-log').innerHTML = '';
     return;

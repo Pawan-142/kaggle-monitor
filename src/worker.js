@@ -19,11 +19,28 @@ function safeEqual(a, b) {
 }
 
 function alertsReady(env) {
-  return !!(env.KV && env.APP_SECRET);
+  return !!env.KV;
 }
 
-function authorized(req, env) {
-  return alertsReady(env) && safeEqual(req.headers.get('X-App-Secret'), env.APP_SECRET);
+function randomToken() {
+  const b = crypto.getRandomValues(new Uint8Array(24));
+  let bin = '';
+  for (const x of b) bin += String.fromCharCode(x);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// Who may set up alerts: APP_SECRET if you set one; otherwise the first phone to turn
+// alerts on gets an owner key (kept in KV and in that phone's app), and later calls need it.
+async function authorize(req, env, { mayClaim = false } = {}) {
+  if (!alertsReady(env)) return { ok: false };
+  const sent = req.headers.get('X-App-Secret') || '';
+  if (env.APP_SECRET) return { ok: safeEqual(sent, env.APP_SECRET) };
+  const owner = await env.KV.get('owner_key');
+  if (owner) return { ok: safeEqual(sent, owner) };
+  if (!mayClaim) return { ok: false };
+  const key = randomToken();
+  await env.KV.put('owner_key', key);
+  return { ok: true, claimed: key };
 }
 
 export async function getVapid(env) {
@@ -133,9 +150,11 @@ async function handleApi(req, env, ctx, url) {
   if (path === '/api/health') return json({ ok: true });
 
   if (path === '/api/config') {
+    const ready = alertsReady(env);
     return json({
-      alerts: alertsReady(env),
-      vapidPublicKey: alertsReady(env) ? (await getVapid(env)).publicKey : null,
+      alerts: ready,
+      secretMode: env.APP_SECRET ? 'app_secret' : ready && (await env.KV.get('owner_key')) ? 'claimed' : 'open',
+      vapidPublicKey: ready ? (await getVapid(env)).publicKey : null,
     });
   }
 
@@ -164,8 +183,9 @@ async function handleApi(req, env, ctx, url) {
   }
 
   if (path.startsWith('/api/watch')) {
-    if (!alertsReady(env)) return json({ message: 'Background alerts are not set up on the server (KV or APP_SECRET missing).' }, 503);
-    if (!authorized(req, env)) return json({ message: 'Wrong app secret' }, 403);
+    if (!alertsReady(env)) return json({ message: 'Background alerts are not set up on the server (KV storage missing).' }, 503);
+    const auth = await authorize(req, env, { mayClaim: path === '/api/watch' && req.method === 'POST' });
+    if (!auth.ok) return json({ message: env.APP_SECRET ? 'Wrong app secret' : 'Wrong owner key. Use the phone that first turned alerts on, or copy its key.' }, 403);
     const id = url.searchParams.get('id') || '';
 
     if (path === '/api/watch' && req.method === 'POST') {
@@ -182,7 +202,7 @@ async function handleApi(req, env, ctx, url) {
       await env.KV.put('watch:' + b.id, JSON.stringify(watch));
       // First look is silent: it only records where each run is now.
       ctx.waitUntil(runChecks(env, { only: b.id }));
-      return json({ ok: true, accounts: accounts.map((a) => a.username), push: !!sub, ntfy: !!topic });
+      return json({ ok: true, accounts: accounts.map((a) => a.username), push: !!sub, ntfy: !!topic, ownerKey: auth.claimed || undefined });
     }
 
     if (!validId(id)) return json({ message: 'Bad device id' }, 400);

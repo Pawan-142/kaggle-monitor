@@ -552,10 +552,12 @@ async function renderAlerts() {
     return;
   }
   if (!cfg.alerts) {
-    st.innerHTML = 'Your server is missing its <b>KV</b> storage or <b>APP_SECRET</b>. See the README, step 3.';
+    st.innerHTML = 'Your server is missing its <b>KV</b> storage. Deploy it again with the wrangler.jsonc from the repo.';
     form.hidden = true;
     return;
   }
+  // No APP_SECRET on the server: the first phone to turn alerts on gets an owner key automatically.
+  $('#secret-wrap').hidden = cfg.secretMode === 'open' && !S.settings.appSecret;
   if (!S.settings.alertsOn) {
     st.textContent = 'Off.';
     $('#alert-log').innerHTML = '';
@@ -585,14 +587,17 @@ async function renderAlerts() {
 }
 
 async function turnOnAlerts() {
-  S.settings.appSecret = $('#app-secret').value.trim();
-  S.settings.ntfyTopic = $('#ntfy-topic').value.trim();
-  S.settings.usePush = $('#use-push').checked;
+  if ($('#settings').open) {
+    const typed = $('#app-secret').value.trim();
+    if (typed) S.settings.appSecret = typed;
+    S.settings.ntfyTopic = $('#ntfy-topic').value.trim();
+    S.settings.usePush = $('#use-push').checked;
+  }
   saveSettings();
   const cfg = S.config || (await loadConfig());
   if (!cfg?.alerts) throw new Error('Server alerts are not set up yet.');
   const sub = S.settings.usePush ? await getPushSubscription(true) : null;
-  await serverApi('watch', {
+  const res = await serverApi('watch', {
     method: 'POST',
     body: JSON.stringify({
       id: S.settings.deviceId,
@@ -601,6 +606,7 @@ async function turnOnAlerts() {
       accounts: S.accounts.map((a) => ({ username: a.username, key: a.key })),
     }),
   });
+  if (res.ownerKey) S.settings.appSecret = res.ownerKey;
   S.settings.alertsOn = true;
   saveSettings();
 }

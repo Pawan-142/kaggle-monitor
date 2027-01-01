@@ -29,8 +29,8 @@ You need a free Cloudflare account and a GitHub account.
 
 1. Put this folder in a GitHub repository (private is fine).
 2. In the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, pick the repo, keep the defaults, **Deploy**. The KV storage is created for you on the first deploy.
-3. Open the Worker → **Settings → Variables and Secrets → Add**: type **Secret**, name `APP_SECRET`, value a long random password you make up. Deploy again if asked.
-4. Open the `*.workers.dev` address on your phone in Chrome. Menu → **Add to Home screen** (or **Install app**).
+3. Open the `*.workers.dev` address on your phone in Chrome. Menu → **Add to Home screen** (or **Install app**).
+4. Turn on background alerts from that phone soon after deploying (see below): the first phone to do it becomes the owner and gets an owner key automatically. Optional: if you'd rather pick your own password, add a Worker secret named `APP_SECRET` (Settings → Variables and Secrets) before that.
 
 **From a computer instead**
 
@@ -38,7 +38,7 @@ You need a free Cloudflare account and a GitHub account.
 cd kaggle-monitor
 npx wrangler login
 npx wrangler deploy
-npx wrangler secret put APP_SECRET
+# optional: npx wrangler secret put APP_SECRET
 ```
 
 ## Sign in
@@ -50,7 +50,7 @@ npx wrangler secret put APP_SECRET
 ## Turn on background alerts
 
 1. Install the app to your home screen first (Android needs this for reliable notifications).
-2. **Settings → Background alerts**: enter your `APP_SECRET`, keep **Phone notifications** on, tap **Turn on**, allow notifications.
+2. **Settings → Background alerts**: keep **Phone notifications** on, tap **Turn on**, allow notifications. The first phone gets an owner key saved for it. To add a second phone, copy that key from the first phone's Owner key field (or use your `APP_SECRET` if you set one).
 3. Tap **Send test**. You should get a notification within a few seconds.
 4. Optional backup: install the ntfy app, subscribe to a long random topic name, and enter the same name in the app.
 

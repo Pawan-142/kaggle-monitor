@@ -290,3 +290,30 @@ test('expired push subscription is dropped', async () => {
   const w = await kv.get('watch:dev000001', 'json');
   assert.equal(w.subscription, null);
 });
+
+test('no APP_SECRET: first phone claims an owner key, others are refused', async () => {
+  const kv = new MemKV();
+  const env = { KV: kv };
+  const ctx = { waitUntil() {} };
+  const { sub } = await fakeBrowserSubscription();
+  const body = JSON.stringify({ id: 'phoneone123', subscription: sub, accounts: [{ username: 'a', key: 'k' }] });
+  const orig = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{"kernels":[]}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  try {
+    let cfg = await (await worker.fetch(new Request('https://km.example.dev/api/config'), env, ctx)).json();
+    assert.equal(cfg.secretMode, 'open');
+    let res = await worker.fetch(new Request('https://km.example.dev/api/watch', { method: 'POST', body }), env, ctx);
+    assert.equal(res.status, 200);
+    const { ownerKey } = await res.json();
+    assert.ok(ownerKey && ownerKey.length >= 30);
+    cfg = await (await worker.fetch(new Request('https://km.example.dev/api/config'), env, ctx)).json();
+    assert.equal(cfg.secretMode, 'claimed');
+    res = await worker.fetch(new Request('https://km.example.dev/api/watch', { method: 'POST', body: body.replace('phoneone123', 'strangerphone') }), env, ctx);
+    assert.equal(res.status, 403, 'second phone without the key is refused');
+    res = await worker.fetch(new Request('https://km.example.dev/api/watch?id=phoneone123', { headers: { 'X-App-Secret': ownerKey } }), env, ctx);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).on, true);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});

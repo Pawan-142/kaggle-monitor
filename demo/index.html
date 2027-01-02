@@ -113,7 +113,7 @@ input[type=search] { border-radius: 999px; padding: 8px 14px 8px 38px; font-size
 
 /* ---------- app frame ---------- */
 .topbar { position: sticky; top: 0; z-index: 10; height: 56px; display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 0 8px 0 16px; background: #fff; border-bottom: 1px solid var(--rule); padding-top: env(safe-area-inset-top); box-sizing: content-box; }
+  gap: 12px; padding: 0 max(8px, calc((100vw - 1280px) / 2 + 8px)) 0 max(16px, calc((100vw - 1280px) / 2 + 16px)); background: #fff; border-bottom: 1px solid var(--rule); padding-top: env(safe-area-inset-top); box-sizing: content-box; }
 .brand-sm { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; white-space: nowrap; }
 .top-actions { display: flex; align-items: center; gap: 2px; }
 #refresh.spin svg { animation: spin 0.9s linear infinite; }
@@ -475,7 +475,7 @@ details[open] summary { margin-bottom: 12px; }
   <div id="toast" role="status" aria-live="polite"></div>
   <script>window.__KM_DEMO__=true;window.__KM_NO_SERVER__=true;</script>
 <script>(() => {
-  // public/shared/monitor.js?v=14
+  // public/shared/monitor.js?v=15
   var ACTIVE = /* @__PURE__ */ new Set(["QUEUED", "RUNNING", "CANCEL_REQUESTED"]);
   var TERMINAL = /* @__PURE__ */ new Set(["COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"]);
   var STATUS_META = {
@@ -572,7 +572,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     return text.replace(/\r/g, "").split("\n").slice(-maxLines).join("\n").trim();
   }
 
-  // public/demo.js?v=14
+  // public/demo.js?v=15
   var T0 = Date.now();
   var iso = (msAgo) => new Date(T0 - msAgo).toISOString();
   var MIN = 60 * 1e3;
@@ -635,7 +635,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     throw new Error("Unknown method");
   }
 
-  // public/lock.js?v=14
+  // public/lock.js?v=15
   var ITER = 31e4;
   var enc = { encode: (x) => new TextEncoder().encode(x) };
   var dec = { decode: (x) => new TextDecoder().decode(x) };

@@ -1,6 +1,6 @@
-import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=14';
-import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=14';
-import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js?v=14';
+import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=15';
+import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=15';
+import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js?v=15';
 
 // ---------- storage ----------
 const LS = {

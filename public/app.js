@@ -1,6 +1,6 @@
-import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=12';
-import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=12';
-import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js?v=12';
+import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=13';
+import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=13';
+import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js?v=13';
 
 // ---------- storage ----------
 const LS = {
@@ -327,18 +327,30 @@ function render() {
   const running = ks.filter((k) => k.status === 'RUNNING').length;
   const queued = ks.filter((k) => k.status === 'QUEUED' || k.status === 'CANCEL_REQUESTED').length;
   const bad = ks.filter((k) => ['ERROR', 'CANCEL_ACKNOWLEDGED'].includes(k.status) && Date.parse(k.lastRunTime) > day).length;
-  $('#summary').replaceChildren(
-    h(`<div class="stat"><b>${running}</b><span>Running</span></div><div class="stat"><b>${queued}</b><span>Queued</span></div><div class="stat"><b>${bad}</b><span>Failed in 24h</span></div>`),
-  );
+  const parts = [];
+  if (running) parts.push(`<b>${running}</b> running`);
+  if (queued) parts.push(`<b>${queued}</b> queued`);
+  if (bad) parts.push(`<b class="bad">${bad}</b> failed or stopped in the last 24 hours`);
+  $('#summary').innerHTML = parts.length ? parts.join(', ') + '.' : 'Nothing is running right now.';
 
-  const chips = [`<button class="chip" data-acct="all" aria-pressed="${S.settings.accountFilter === 'all'}">All accounts</button>`];
-  for (const a of S.accounts) {
-    chips.push(`<button class="chip" data-acct="${esc(a.id)}" aria-pressed="${S.settings.accountFilter === a.id}"><span class="dot" style="background:${esc(a.color)}"></span>${esc(a.label || a.username)}</button>`);
-  }
-  if (!DEMO) chips.push('<button class="chip" data-add-account>+ Add account</button>');
-  $('#account-chips').innerHTML = chips.join('');
+  // Accounts: sidebar on wide screens, a scrolling row on phones (same markup).
+  const count = (id) => (S.data[id]?.kernels || []).length;
+  const total = S.accounts.reduce((n, a) => n + count(a.id), 0);
+  const acctBtn = (id, label, color, n) =>
+    `<button class="acct" data-acct="${esc(id)}" aria-pressed="${S.settings.accountFilter === id}">${color ? `<span class="dot" style="background:${esc(color)}"></span>` : '<span class="dot all"></span>'}<span class="acct-name">${esc(label)}</span><span class="acct-n">${n}</span></button>`;
+  $('#side-accounts').innerHTML =
+    acctBtn('all', 'All accounts', '', total) +
+    S.accounts.map((a) => acctBtn(a.id, a.label || a.username, a.color, count(a.id))).join('') +
+    (DEMO ? '' : '<button class="acct add" data-add-account><span class="plus">+</span><span class="acct-name">Add account</span></button>');
 
-  $('#filter-chips').innerHTML = FILTERS.map(([v, l]) => `<button class="chip" data-filter="${v}" aria-pressed="${S.settings.statusFilter === v}">${l}</button>`).join('');
+  $('#filter-chips').innerHTML = FILTERS.map(([v, l]) => {
+    const n = ks.filter((k) => (v === 'all' ? true : v === 'active' ? ACTIVE.has(k.status) : v === 'done' ? k.status === 'COMPLETE' : ['ERROR', 'CANCEL_ACKNOWLEDGED'].includes(k.status))).length;
+    return `<button class="tab" data-filter="${v}" aria-pressed="${S.settings.statusFilter === v}">${l}<span class="tab-n">${n}</span></button>`;
+  }).join('');
+
+  const cur = S.settings.accountFilter === 'all' ? null : acctById(S.settings.accountFilter);
+  $('#page-title').textContent = cur ? (cur.label || cur.username) : 'Your runs';
+  $('#page-sub').textContent = cur ? `Kaggle account ${cur.username}` : `${S.accounts.length} Kaggle account${S.accounts.length > 1 ? 's' : ''}`;
 
   renderQuota();
 
@@ -346,33 +358,47 @@ function render() {
   $('#errors').innerHTML = errs.map((a) => `<div class="errbox"><b>${esc(a.label || a.username)}:</b> ${esc(S.data[a.id].error)}</div>`).join('');
 
   const shown = ks.filter(matchFilter);
-  const multi = S.accounts.length > 1;
+  const multi = S.accounts.length > 1 && S.settings.accountFilter === 'all';
+  $('#table').classList.toggle('one-acct', !multi);
   $('#list').innerHTML = shown
     .map((k) => {
       const m = statusMeta(k.status);
       const a = acctById(k.accountId);
-      const running = ACTIVE.has(k.status);
-      const since = running ? `running ${fmtDuration((Date.now() - Date.parse(k.lastRunTime)) / 1000)}` : `ran ${fmtAgo(k.lastRunTime)}`;
-      const badges = [k.enableGpu && 'GPU', k.enableTpu && 'TPU', k.isPrivate === false && 'Public'].filter(Boolean);
-      return `<li class="item tone-${m.tone}" data-ref="${esc(k.ref)}" data-acct="${esc(k.accountId)}" tabindex="0">
-        <div class="item-top">
-          <div class="item-title">${esc(k.title || k.slug)}</div>
-          <span class="pill tone-${m.tone}">${esc(m.label)}</span>
-        </div>
-        <div class="item-meta">
-          ${multi ? `<span><span class="dot" style="background:${esc(a?.color)}"></span> ${esc(a?.label || k.owner)}</span>` : ''}
-          <span>${esc(since)}</span>
-          ${k.currentVersionNumber ? `<span>v${esc(k.currentVersionNumber)}</span>` : ''}
-          ${badges.map((b) => `<span class="badge">${b}</span>`).join('')}
-        </div>
-        ${k.failureMessage && !running ? `<div class="item-fail">${esc(k.failureMessage)}</div>` : ''}
-      </li>`;
+      const active = ACTIVE.has(k.status);
+      const h = (S.hist[k.ref] || []).find((x) => x.lastRunTime === k.lastRunTime);
+      const runtime = active ? fmtDuration((Date.now() - Date.parse(k.lastRunTime)) / 1000) : h?.durationSec ? fmtDuration(h.durationSec) : '';
+      const acc = k.enableTpu ? 'TPU' : k.enableGpu ? 'GPU' : 'CPU';
+      return `<tr class="item" data-ref="${esc(k.ref)}" data-acct="${esc(k.accountId)}" tabindex="0">
+        <td class="c-name">
+          <div class="nb-title">${esc(k.title || k.slug)}</div>
+          <div class="nb-sub">${esc(k.ref)}${k.isPrivate === false ? ' <span class="tag">Public</span>' : ''}</div>
+          ${k.failureMessage && !active ? `<div class="nb-fail">${esc(k.failureMessage)}</div>` : ''}
+        </td>
+        <td class="c-status"><span class="pill tone-${m.tone}">${esc(m.label)}</span></td>
+        <td class="c-acct">${a ? `<span class="dot" style="background:${esc(a.color)}"></span>${esc(a.label || a.username)}` : ''}</td>
+        <td class="c-time" title="${esc(fmtDate(k.lastRunTime))}"><span class="m-label">Started </span>${esc(fmtAgo(k.lastRunTime))}</td>
+        <td class="c-run">${runtime ? `<span class="m-label">${k.status === 'QUEUED' ? 'Waiting ' : active ? 'Running for ' : 'Took '}</span>${esc(runtime)}` : '<span class="none">–</span>'}</td>
+        <td class="c-ver">${k.currentVersionNumber ? 'v' + esc(k.currentVersionNumber) : ''}</td>
+        <td class="c-acc"><span class="acc acc-${acc.toLowerCase()}">${acc}</span></td>
+      </tr>`;
     })
     .join('');
   const anyLoaded = S.accounts.some((a) => S.data[a.id]);
+  $('#table').hidden = !shown.length;
   $('#empty').hidden = !anyLoaded || shown.length > 0;
-  $('#empty').textContent = ks.length ? 'Nothing matches this filter.' : 'No notebooks on this account yet.';
+  $('#empty').innerHTML = ks.length
+    ? 'No notebooks match this filter. <button class="link-btn inline" data-filter="all">Show all</button>'
+    : 'This account has no notebooks yet. Runs appear here as soon as you save a version on Kaggle.';
+  renderUserMenu();
   updateUpdated();
+}
+
+function renderUserMenu() {
+  const rec = LS.get('lock', null);
+  const name = DEMO ? 'Demo' : rec?.name || 'You';
+  $('#avatar').textContent = name.trim().slice(0, 1).toUpperCase() || 'Y';
+  $('#menu-name').textContent = name;
+  $('#menu-signout').hidden = DEMO;
 }
 
 function renderQuota() {
@@ -389,14 +415,16 @@ function renderQuota() {
       if (!total) return '';
       const pct = Math.min(100, (used / total) * 100);
       const cls = pct >= 100 ? 'full' : pct >= 80 ? 'high' : '';
-      return `<div class="qrow"><span>${name}</span><div class="bar"><i class="${cls}" style="width:${pct.toFixed(1)}%"></i></div><span>${(used / 3600).toFixed(1)} / ${(total / 3600).toFixed(0)} h</span></div>`;
+      return `<div class="qrow"><span class="q-name">${name}</span><span class="q-val">${(used / 3600).toFixed(1)} of ${(total / 3600).toFixed(0)} h</span><div class="bar"><i class="${cls}" style="width:${pct.toFixed(1)}%"></i></div></div>`;
     };
     const rows = row('GPU', q.gpuQuota) + row('TPU', q.tpuQuota);
     if (!rows) continue;
-    const reset = q.quotaRefreshTime ? `resets ${fmtAgo(q.quotaRefreshTime)}` : '';
-    blocks.push(`<div class="quota"><div class="qhead"><span>${ids.length > 1 || S.accounts.length > 1 ? `<span class="dot" style="background:${esc(a?.color)}"></span> ${esc(a?.label || a?.username)} · ` : ''}Weekly quota</span><span class="muted" title="${esc(fmtDate(q.quotaRefreshTime))}">${esc(reset)}</span></div>${rows}</div>`);
+    blocks.push(`<div class="quota">${ids.length > 1 ? `<div class="q-acct"><span class="dot" style="background:${esc(a?.color)}"></span>${esc(a?.label || a?.username)}</div>` : ''}${rows}</div>`);
   }
-  $('#quota').innerHTML = blocks.join('');
+  const anyQ = ids.map((id) => S.data[id]?.quota?.quotaRefreshTime).find(Boolean);
+  $('#quota').innerHTML = blocks.length
+    ? `<div class="side-h">Weekly quota</div>${blocks.join('')}${anyQ ? `<p class="q-reset" title="${esc(fmtDate(anyQ))}">Resets ${esc(fmtAgo(anyQ))}</p>` : ''}`
+    : '';
 }
 
 function updateUpdated() {
@@ -880,7 +908,18 @@ function wire() {
     const close = e.target.closest('[data-close]');
     if (close) close.closest('dialog')?.close();
     if (e.target.closest('[data-add-account]')) openAddAccount();
-    const chip = e.target.closest('[data-acct].chip');
+    const menu = $('#user-menu');
+    if (e.target.closest('#avatar-btn')) menu.hidden = !menu.hidden;
+    else if (!e.target.closest('#user-menu')) menu.hidden = true;
+    if (e.target.closest('#menu-settings')) {
+      menu.hidden = true;
+      openSettings();
+    }
+    if (e.target.closest('#menu-signout')) {
+      menu.hidden = true;
+      signOut();
+    }
+    const chip = e.target.closest('[data-acct].acct');
     if (chip) {
       S.settings.accountFilter = chip.dataset.acct;
       saveSettings();

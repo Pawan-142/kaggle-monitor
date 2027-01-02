@@ -56,3 +56,34 @@ export async function exportKey(key) {
 export async function importKey(raw) {
   return crypto.subtle.importKey('raw', unb64(raw), { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
 }
+
+// Sync id and secret, from the name and password alone, so a new device can find its data.
+// The server stores only ciphertext under the id and a hash of the secret.
+export async function syncIds(name, password) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('kaggle-monitor-sync:' + String(name).trim().toLowerCase()), iterations: ITER },
+      base,
+      256,
+    ),
+  );
+  const hex = (a) => Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+  return { id: hex(bits.slice(0, 16)), secret: hex(bits.slice(16)) };
+}
+
+// A backup holds only the login record (salt and a check value) and the encrypted accounts.
+export function makeBackup(record, vault) {
+  return { app: 'kaggle-monitor', v: 1, exportedAt: new Date().toISOString(), lock: record, vault };
+}
+
+export function readBackup(text) {
+  let b;
+  try {
+    b = JSON.parse(text);
+  } catch {
+    throw new Error("That isn't a Kaggle Monitor backup.");
+  }
+  if (!b || b.app !== 'kaggle-monitor' || !b.lock || !b.lock.salt || !b.lock.check) throw new Error("That isn't a Kaggle Monitor backup.");
+  return b;
+}

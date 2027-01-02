@@ -262,3 +262,10 @@ details[open] summary { margin-bottom: 12px; }
   background: #202124; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px;
   opacity: 0; transition: .2s; pointer-events: none; max-width: 90vw; z-index: 50; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* restore / backup */
+.restore { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule); display: grid; gap: 28px; }
+.restore h2 { font-size: 17px; }
+.restore .muted { margin: -8px 0 0; }
+.file-btn { cursor: pointer; }
+textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; margin: 8px 0; resize: vertical; }

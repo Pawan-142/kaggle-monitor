@@ -317,3 +317,35 @@ test('no APP_SECRET: first phone claims an owner key, others are refused', async
     globalThis.fetch = orig;
   }
 });
+
+test('encrypted sync: store, fetch with the right secret only, delete', async () => {
+  const kv = new MemKV();
+  const env = { KV: kv };
+  const ctx = { waitUntil() {} };
+  const id = 'a'.repeat(32);
+  const secret = 'b'.repeat(32);
+  const blob = { app: 'kaggle-monitor', v: 1, lock: { salt: 'c2FsdA==', check: { iv: 'x', ct: 'y' } }, vault: { iv: 'i', ct: 'encrypted' } };
+  const call = (method, sec, body) =>
+    worker.fetch(new Request(`https://km.example.dev/api/sync/${id}`, { method, headers: { 'X-Sync-Secret': sec }, body: body ? JSON.stringify(body) : undefined }), env, ctx);
+  assert.equal((await call('GET', secret)).status, 404, 'nothing yet');
+  assert.equal((await call('PUT', secret, { blob })).status, 200);
+  const stored = JSON.parse(kv.m.get('sync:' + id));
+  assert.ok(!JSON.stringify(stored).includes(secret), 'secret itself is not stored');
+  const got = await (await call('GET', secret)).json();
+  assert.deepEqual(got.blob, blob);
+  assert.equal((await call('GET', 'c'.repeat(32))).status, 404, 'wrong secret cannot read');
+  assert.equal((await call('PUT', 'c'.repeat(32), { blob })).status, 404, 'wrong secret cannot overwrite');
+  assert.equal((await call('DELETE', secret)).status, 200);
+  assert.equal(kv.m.has('sync:' + id), false);
+});
+
+test('sync ids come from name and password only', async () => {
+  const { syncIds } = await import('../public/lock.js');
+  const a = await syncIds('Pawan', 'secret12');
+  const b = await syncIds(' pawan ', 'secret12');
+  const c = await syncIds('Pawan', 'other-pass');
+  assert.deepEqual(a, b, 'name is case and space insensitive');
+  assert.notEqual(a.id, c.id);
+  assert.match(a.id, /^[a-f0-9]{32}$/);
+  assert.match(a.secret, /^[a-f0-9]{32}$/);
+});

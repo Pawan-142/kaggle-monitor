@@ -3,6 +3,7 @@
 A phone-friendly web app (installable on Android) that shows your Kaggle notebook runs:
 
 - Your own app login: a password you set on first open. It never leaves the phone and encrypts your saved Kaggle keys (AES-GCM, key from PBKDF2). "Keep me signed in" is optional; Settings has Sign out and Change password. Forgetting it means resetting the app on that phone.
+- Use it on any device: **Settings → Download backup** gives an encrypted file; on the new device tap **I already have an account** and open it, then sign in with the same password. On the Cloudflare version, sync does this automatically: your login and accounts are encrypted on the device with your password, and your server stores only that ciphertext, found by an id derived from your name and password.
 - Inside, add your Kaggle accounts with your username and API token or key. Add as many accounts as you like and switch between them, or see all at once.
 - Every notebook with its live status: Queued, Running, Complete, Failed, Stopped. Running runs show how long they have been going.
 - Weekly GPU and TPU quota per account, with the reset time.

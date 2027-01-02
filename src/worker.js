@@ -18,6 +18,11 @@ function safeEqual(a, b) {
   return r === 0;
 }
 
+async function sha256Hex(text) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return Array.from(d, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 function alertsReady(env) {
   return !!env.KV;
 }
@@ -180,6 +185,43 @@ async function handleApi(req, env, ctx, url) {
       const status = e instanceof KaggleError && e.status >= 400 && e.status < 600 ? e.status : 502;
       return json({ message: e.message || 'Kaggle request failed' }, status);
     }
+  }
+
+  // End-to-end encrypted sync of the app login and saved accounts.
+  // The phone sends only ciphertext; the id and secret come from the user's name and password.
+  const sm = path.match(/^\/api\/sync\/([a-f0-9]{32})$/);
+  if (sm) {
+    if (!env.KV) return json({ message: 'Sync needs the KV storage on your server.' }, 503);
+    const key = 'sync:' + sm[1];
+    const secret = req.headers.get('X-Sync-Secret') || '';
+    if (!/^[a-f0-9]{32}$/.test(secret)) return json({ message: 'Bad sync secret' }, 400);
+    const secretHash = await sha256Hex(secret);
+    const cur = await env.KV.get(key, 'json');
+    if (cur && !safeEqual(cur.secretHash, secretHash)) return json({ message: 'No saved account matches that name and password.' }, 404);
+    if (req.method === 'GET') {
+      if (!cur) return json({ message: 'No saved account matches that name and password.' }, 404);
+      return json({ blob: cur.blob, updatedAt: cur.updatedAt });
+    }
+    if (req.method === 'PUT') {
+      const text = await req.text();
+      if (text.length > 100000) return json({ message: 'Too large' }, 413);
+      let b;
+      try {
+        b = JSON.parse(text);
+      } catch {
+        return json({ message: 'Bad JSON' }, 400);
+      }
+      const blob = b && b.blob;
+      if (!blob || !blob.lock || !blob.lock.check || !blob.lock.salt) return json({ message: 'Bad sync data' }, 400);
+      const updatedAt = new Date().toISOString();
+      await env.KV.put(key, JSON.stringify({ secretHash, blob, updatedAt }));
+      return json({ ok: true, updatedAt });
+    }
+    if (req.method === 'DELETE') {
+      if (cur) await env.KV.delete(key);
+      return json({ ok: true });
+    }
+    return json({ message: 'Method not allowed' }, 405);
   }
 
   if (path.startsWith('/api/watch')) {

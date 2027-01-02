@@ -274,6 +274,13 @@ details[open] summary { margin-bottom: 12px; }
   background: #202124; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px;
   opacity: 0; transition: .2s; pointer-events: none; max-width: 90vw; z-index: 50; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* restore / backup */
+.restore { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule); display: grid; gap: 28px; }
+.restore h2 { font-size: 17px; }
+.restore .muted { margin: -8px 0 0; }
+.file-btn { cursor: pointer; }
+textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; margin: 8px 0; resize: vertical; }
 </style>
 </head>
 <body>
@@ -301,8 +308,31 @@ details[open] summary { margin-bottom: 12px; }
             <p class="help" id="lock-help"></p>
           </form>
           <div class="auth-links">
+            <button id="have-account" class="link-btn" type="button">I already have an account</button>
             <button id="lock-reset" class="link-btn" type="button" hidden>Forgot password?</button>
             <button id="try-demo" class="link-btn" type="button">Try it with sample data</button>
+          </div>
+          <div id="restore" class="restore" hidden>
+            <form id="sync-signin" class="form" autocomplete="off" hidden>
+              <h2>Sign in from another device</h2>
+              <p class="muted small">Use the name and password you set up on your other device. Your saved accounts download encrypted and unlock here.</p>
+              <label>Your name <input id="ss-name" type="text" autocomplete="username" /></label>
+              <label>Password <input id="ss-pass" type="password" autocomplete="current-password" required /></label>
+              <p class="err" id="ss-err" hidden></p>
+              <button class="btn primary wide" type="submit">Sign in</button>
+            </form>
+            <div class="form">
+              <h2 id="restore-h">Restore from a backup</h2>
+              <p class="muted small" id="restore-note">On the device where you set up your login, open Settings and tap Download backup. Then open that file here and sign in with the same password.</p>
+              <label class="btn ghost wide file-btn">Open backup file<input id="restore-file" type="file" accept=".json,application/json,text/plain" hidden /></label>
+              <details>
+                <summary class="link-btn">Paste backup text instead</summary>
+                <textarea id="restore-text" rows="4" placeholder="Paste the text from Copy backup"></textarea>
+                <button class="btn ghost" id="restore-paste" type="button">Use this backup</button>
+              </details>
+              <p class="err" id="restore-err" hidden></p>
+              <button class="link-btn" id="restore-back" type="button">Back</button>
+            </div>
           </div>
         </div>
         <p class="auth-foot muted small">Not affiliated with Kaggle.</p>
@@ -450,6 +480,22 @@ details[open] summary { margin-bottom: 12px; }
       <h3>Recent alerts</h3>
       <ul id="alert-log" class="rows"></ul>
 
+      <h3>Use on other devices</h3>
+      <p class="muted small" id="sync-note"></p>
+      <div id="sync-box" class="form" hidden>
+        <div class="note" id="sync-state"></div>
+        <label id="sync-pass-wrap">Your app password <input id="sync-pass" type="password" autocomplete="current-password" /></label>
+        <div class="btn-row">
+          <button id="sync-on" class="btn primary" type="button">Turn on sync</button>
+          <button id="sync-off" class="btn ghost danger" type="button">Turn off sync</button>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button id="backup-download" class="btn ghost" type="button">Download backup</button>
+        <button id="backup-copy" class="btn ghost" type="button">Copy backup</button>
+      </div>
+      <p class="help" style="margin-top:8px">The backup is encrypted with your app password, so it's safe to keep in your files or email to yourself. Don't post it publicly.</p>
+
       <h3>App login</h3>
       <div class="btn-row">
         <button id="sign-out" class="btn ghost" type="button">Sign out</button>
@@ -475,7 +521,7 @@ details[open] summary { margin-bottom: 12px; }
   <div id="toast" role="status" aria-live="polite"></div>
   <script>window.__KM_DEMO__=true;window.__KM_NO_SERVER__=true;</script>
 <script>(() => {
-  // public/shared/monitor.js?v=15
+  // public/shared/monitor.js?v=16
   var ACTIVE = /* @__PURE__ */ new Set(["QUEUED", "RUNNING", "CANCEL_REQUESTED"]);
   var TERMINAL = /* @__PURE__ */ new Set(["COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"]);
   var STATUS_META = {
@@ -572,7 +618,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     return text.replace(/\r/g, "").split("\n").slice(-maxLines).join("\n").trim();
   }
 
-  // public/demo.js?v=15
+  // public/demo.js?v=16
   var T0 = Date.now();
   var iso = (msAgo) => new Date(T0 - msAgo).toISOString();
   var MIN = 60 * 1e3;
@@ -635,7 +681,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     throw new Error("Unknown method");
   }
 
-  // public/lock.js?v=15
+  // public/lock.js?v=16
   var ITER = 31e4;
   var enc = { encode: (x) => new TextEncoder().encode(x) };
   var dec = { decode: (x) => new TextDecoder().decode(x) };
@@ -680,6 +726,31 @@ ${String(k.failureMessage).slice(0, 140)}`;
   }
   async function importKey(raw) {
     return crypto.subtle.importKey("raw", unb64(raw), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  }
+  async function syncIds(name, password) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(
+      await crypto.subtle.deriveBits(
+        { name: "PBKDF2", hash: "SHA-256", salt: enc.encode("kaggle-monitor-sync:" + String(name).trim().toLowerCase()), iterations: ITER },
+        base,
+        256
+      )
+    );
+    const hex = (a) => Array.from(a, (x) => x.toString(16).padStart(2, "0")).join("");
+    return { id: hex(bits.slice(0, 16)), secret: hex(bits.slice(16)) };
+  }
+  function makeBackup(record, vault) {
+    return { app: "kaggle-monitor", v: 1, exportedAt: (/* @__PURE__ */ new Date()).toISOString(), lock: record, vault };
+  }
+  function readBackup(text) {
+    let b;
+    try {
+      b = JSON.parse(text);
+    } catch {
+      throw new Error("That isn't a Kaggle Monitor backup.");
+    }
+    if (!b || b.app !== "kaggle-monitor" || !b.lock || !b.lock.salt || !b.lock.check) throw new Error("That isn't a Kaggle Monitor backup.");
+    return b;
   }
 
   // public/app.js
@@ -737,6 +808,37 @@ ${String(k.failureMessage).slice(0, 140)}`;
     if (DEMO || !S.key) return;
     LS.set("vault", await seal(S.key, S.accounts));
     LS.del("accounts");
+    pushSync();
+  }
+  var HAS_SERVER = !DEMO && !NO_SERVER && !DIRECT;
+  function currentBackup() {
+    return makeBackup(LS.get("lock", null), LS.get("vault", null));
+  }
+  async function syncCall(ids, method, body) {
+    const r = await fetch("api/sync/" + ids.id, {
+      method,
+      headers: { "Content-Type": "application/json", "X-Sync-Secret": ids.secret },
+      body: body ? JSON.stringify(body) : void 0
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || `Sync failed (${r.status})`);
+    return d;
+  }
+  var pushTimer = null;
+  function pushSync() {
+    const ids = LS.get("sync", null);
+    if (!HAS_SERVER || !ids) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => syncCall(ids, "PUT", { blob: currentBackup() }).catch((e) => toast("Sync: " + e.message, 4e3)), 400);
+  }
+  function applyBackup(b) {
+    if (LS.get("lock", null) && !confirm("Replace the login saved in this browser with the one from the backup?")) return false;
+    LS.set("lock", b.lock);
+    if (b.vault) LS.set("vault", b.vault);
+    else LS.del("vault");
+    LS.del("sk");
+    SS.del("sk");
+    return true;
   }
   var SS = {
     get: (k) => {
@@ -1142,6 +1244,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     $("#lock-submit").textContent = creating ? "Create login" : "Sign in";
     $("#lock-reset").hidden = creating;
     $("#try-demo").hidden = !creating;
+    $("#have-account").hidden = !creating;
     $("#lock-help").textContent = creating ? "Your password stays on this phone and locks your saved Kaggle keys. There is no way to recover it, so keep it safe." : "";
   }
   async function afterUnlock(key, keep) {
@@ -1185,7 +1288,67 @@ ${String(k.failureMessage).slice(0, 140)}`;
     $("#lock-form").reset();
     render();
   }
+  function showRestore(on) {
+    $("#restore").hidden = !on;
+    $("#lock-form").hidden = on;
+    $("#lock-title").parentElement.querySelector(".auth-links").hidden = on;
+    $("#sync-signin").hidden = !HAS_SERVER;
+    $("#restore-h").textContent = HAS_SERVER ? "Or restore from a backup" : "Restore from a backup";
+    if (on && !HAS_SERVER) {
+      $("#restore-note").textContent = "On the device where you set up your login, open Settings and tap Download backup. Open that file here, then sign in with the same password. Automatic sync between devices works once the app runs on your Cloudflare server.";
+    }
+    $("#lock-title").textContent = on ? "Welcome back" : $("#lock-title").textContent;
+    $("#lock-sub").textContent = on ? "Bring your login and Kaggle accounts to this device." : $("#lock-sub").textContent;
+    if (!on) renderLock();
+  }
+  function restoreFromText(text) {
+    const err = $("#restore-err");
+    err.hidden = true;
+    try {
+      const b = readBackup(text);
+      if (!applyBackup(b)) return;
+      showRestore(false);
+      toast("Backup loaded. Sign in with your password.");
+      $("#lock-pass").focus();
+    } catch (e) {
+      err.textContent = e.message;
+      err.hidden = false;
+    }
+  }
   function wireLock() {
+    $("#have-account").onclick = () => showRestore(true);
+    $("#restore-back").onclick = () => showRestore(false);
+    $("#restore-file").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (f) restoreFromText(await f.text());
+      e.target.value = "";
+    };
+    $("#restore-paste").onclick = () => restoreFromText($("#restore-text").value.trim());
+    $("#sync-signin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = $("#ss-err");
+      err.hidden = true;
+      const btn = e.target.querySelector("[type=submit]");
+      btn.disabled = true;
+      try {
+        const name = $("#ss-name").value.trim();
+        const pass = $("#ss-pass").value;
+        const ids = await syncIds(name, pass);
+        const { blob } = await syncCall(ids, "GET");
+        const key = await unlock(blob.lock, pass);
+        if (!key) throw new Error("No saved account matches that name and password.");
+        if (!applyBackup(blob)) return;
+        LS.set("sync", ids);
+        e.target.reset();
+        showRestore(false);
+        await afterUnlock(key, false);
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
     document.addEventListener("click", (e) => {
       const t = e.target.closest("[data-toggle-pass]");
       if (t) {
@@ -1207,7 +1370,25 @@ ${String(k.failureMessage).slice(0, 140)}`;
         if (!rec) {
           if (pass.length < 6) throw new Error("Use at least 6 characters.");
           if (pass !== $("#lock-pass2").value) throw new Error("The passwords don't match.");
-          const { record, key } = await createLogin($("#lock-name").value.trim().slice(0, 40), pass);
+          const name = $("#lock-name").value.trim().slice(0, 40);
+          if (HAS_SERVER) {
+            const ids = await syncIds(name, pass);
+            const found = await syncCall(ids, "GET").catch(() => null);
+            if (found?.blob) {
+              const key2 = await unlock(found.blob.lock, pass);
+              if (key2) {
+                LS.set("lock", found.blob.lock);
+                if (found.blob.vault) LS.set("vault", found.blob.vault);
+                LS.set("sync", ids);
+                await afterUnlock(key2, keep);
+                toast("Signed in to your existing account");
+                $("#lock-form").reset();
+                return;
+              }
+            }
+            LS.set("sync", ids);
+          }
+          const { record, key } = await createLogin(name, pass);
           LS.set("lock", record);
           await afterUnlock(key, keep);
         } else {
@@ -1240,6 +1421,13 @@ ${String(k.failureMessage).slice(0, 140)}`;
         const { record, key } = await createLogin(rec.name, np);
         S.key = key;
         LS.set("lock", record);
+        const oldIds = LS.get("sync", null);
+        if (oldIds && HAS_SERVER) {
+          const ids = await syncIds(rec.name || "", np);
+          LS.set("sync", ids);
+          await syncCall(oldIds, "DELETE").catch(() => {
+          });
+        }
         await saveAccounts();
         const raw = await exportKey(key);
         SS.set("sk", raw);
@@ -1452,7 +1640,19 @@ ${String(k.failureMessage).slice(0, 140)}`;
       toast("Alerts not updated: " + e.message, 4e3);
     }
   }
+  function renderSync() {
+    const ids = LS.get("sync", null);
+    $("#sync-box").hidden = !HAS_SERVER;
+    $("#sync-note").textContent = DEMO ? "Backups and sync are turned off in the sample-data demo." : HAS_SERVER ? "Sync keeps your login and Kaggle accounts the same on every device. Everything is encrypted on this device with your app password before it reaches your server." : "Download a backup here and open it on your other device. Automatic sync works once the app runs on your Cloudflare server.";
+    $("#sync-state").textContent = ids ? 'Sync is on. On another device, tap "I already have an account" and sign in with your name and password.' : "Sync is off.";
+    $("#sync-on").hidden = !!ids;
+    $("#sync-pass-wrap").hidden = !!ids;
+    $("#sync-off").hidden = !ids;
+    $("#backup-download").disabled = DEMO;
+    $("#backup-copy").disabled = DEMO;
+  }
   async function openSettings() {
+    renderSync();
     renderAccountList();
     $("#interval").value = String(S.settings.interval);
     $("#local-alerts").checked = !!S.settings.localAlerts;
@@ -1552,6 +1752,51 @@ ${String(k.failureMessage).slice(0, 140)}`;
       $("#add-account").open = false;
       renderAccountList();
     });
+    $("#backup-download").onclick = () => {
+      const blob = new Blob([JSON.stringify(currentBackup(), null, 1)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `kaggle-monitor-backup-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
+      toast("Backup downloaded");
+    };
+    $("#backup-copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(currentBackup()));
+        toast("Backup copied. Paste it on your other device.");
+      } catch {
+        toast("Couldn't copy. Use Download backup instead.");
+      }
+    };
+    $("#sync-on").onclick = async (e) => {
+      const rec = LS.get("lock", null);
+      const pass = $("#sync-pass").value;
+      e.target.disabled = true;
+      try {
+        if (!rec || !await unlock(rec, pass)) throw new Error("That password is wrong.");
+        const ids = await syncIds(rec.name || "", pass);
+        await syncCall(ids, "PUT", { blob: currentBackup() });
+        LS.set("sync", ids);
+        $("#sync-pass").value = "";
+        toast("Sync is on");
+      } catch (ex) {
+        toast(ex.message, 4e3);
+      } finally {
+        e.target.disabled = false;
+        renderSync();
+      }
+    };
+    $("#sync-off").onclick = async () => {
+      const ids = LS.get("sync", null);
+      if (ids) await syncCall(ids, "DELETE").catch(() => {
+      });
+      LS.del("sync");
+      renderSync();
+      toast("Sync is off. Your data is removed from the server.");
+    };
     $("#alerts-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = e.submitter || e.target.querySelector("[type=submit]");

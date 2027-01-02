@@ -11,73 +11,128 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <div id="app">
     <!-- App login -->
-    <section id="lock" class="screen" hidden>
-      <div class="brand">
-        <img src="icons/icon.svg" alt="" width="56" height="56" />
-        <h1 id="lock-title">Kaggle Monitor</h1>
-        <p class="muted" id="lock-sub">Sign in to see your runs.</p>
+    <section id="lock" class="auth" hidden>
+      <div class="auth-main">
+        <div class="auth-brand"><span class="mark"></span>Kaggle Monitor</div>
+        <div class="auth-box">
+          <h1 id="lock-title">Sign in</h1>
+          <p class="muted" id="lock-sub">Enter your app password.</p>
+          <form id="lock-form" class="form" autocomplete="off">
+            <label id="lock-name-wrap">Your name
+              <input id="lock-name" type="text" autocomplete="username" autocapitalize="words" placeholder="e.g. Pawan" />
+            </label>
+            <label>Password
+              <span class="key-wrap"><input id="lock-pass" type="password" autocomplete="current-password" required minlength="6" /><button type="button" class="icon-btn" data-toggle-pass="lock-pass">Show</button></span>
+            </label>
+            <label id="lock-pass2-wrap">Confirm password
+              <input id="lock-pass2" type="password" autocomplete="new-password" minlength="6" />
+            </label>
+            <label class="check"><input id="lock-keep" type="checkbox" /> Keep me signed in on this device</label>
+            <p class="err" id="lock-err" hidden></p>
+            <button class="btn primary wide" type="submit" id="lock-submit">Sign in</button>
+            <p class="help" id="lock-help"></p>
+          </form>
+          <div class="auth-links">
+            <button id="lock-reset" class="link-btn" type="button" hidden>Forgot password?</button>
+            <button id="try-demo" class="link-btn" type="button">Try it with sample data</button>
+          </div>
+        </div>
+        <p class="auth-foot muted small">Not affiliated with Kaggle.</p>
       </div>
-      <form id="lock-form" class="card form" autocomplete="off">
-        <label id="lock-name-wrap">Your name
-          <input id="lock-name" type="text" autocomplete="username" autocapitalize="words" placeholder="e.g. Pawan" />
-        </label>
-        <label>Password
-          <span class="key-wrap"><input id="lock-pass" type="password" autocomplete="current-password" required minlength="6" /><button type="button" class="icon-btn" data-toggle-pass="lock-pass">Show</button></span>
-        </label>
-        <label id="lock-pass2-wrap">Confirm password
-          <input id="lock-pass2" type="password" autocomplete="new-password" minlength="6" />
-        </label>
-        <label class="row"><span>Keep me signed in on this phone</span><input id="lock-keep" type="checkbox" /></label>
-        <p class="err" id="lock-err" hidden></p>
-        <button class="btn primary" type="submit" id="lock-submit">Sign in</button>
-        <p class="help" id="lock-help"></p>
-      </form>
-      <button id="lock-reset" class="link-btn" type="button" hidden>Forgot password? Reset the app</button>
-      <button id="try-demo" class="link-btn" type="button">Try the demo first</button>
+        <aside class="auth-art" aria-hidden="true">
+          <div class="art-inner">
+            <h2>See every Kaggle run in one place</h2>
+            <p>Status, runtime and GPU quota for all your accounts, with a notification when a run finishes or stops.</p>
+            <div class="mini">
+              <div class="mini-row"><span class="mini-t">Reward model eval</span><span class="pill tone-wait">Queued</span></div>
+              <div class="mini-row"><span class="mini-t">LLM safety fine-tune</span><span class="pill tone-run">Running</span></div>
+              <div class="mini-row"><span class="mini-t">Data cleaning v2</span><span class="pill tone-bad">Failed</span></div>
+              <div class="mini-row"><span class="mini-t">Baseline XGBoost</span><span class="pill tone-ok">Complete</span></div>
+            </div>
+          </div>
+        </aside>
     </section>
 
     <!-- First Kaggle account -->
-    <section id="login" class="screen" hidden>
-      <div class="brand">
-        <img src="icons/icon.svg" alt="" width="56" height="56" />
-        <h1>Add a Kaggle account</h1>
-        <p class="muted">You can add more accounts later and switch between them.</p>
+    <section id="login" class="auth" hidden>
+      <div class="auth-main">
+        <div class="auth-brand"><span class="mark"></span>Kaggle Monitor</div>
+        <div class="auth-box">
+          <h1>Connect a Kaggle account</h1>
+          <p class="muted">You can add more accounts later and switch between them.</p>
+          <form id="login-form" class="form" autocomplete="off"></form>
+        </div>
+        <p class="auth-foot muted small">Not affiliated with Kaggle.</p>
       </div>
-      <form id="login-form" class="card form" autocomplete="off"></form>
+        <aside class="auth-art" aria-hidden="true">
+          <div class="art-inner">
+            <h2>See every Kaggle run in one place</h2>
+            <p>Status, runtime and GPU quota for all your accounts, with a notification when a run finishes or stops.</p>
+            <div class="mini">
+              <div class="mini-row"><span class="mini-t">Reward model eval</span><span class="pill tone-wait">Queued</span></div>
+              <div class="mini-row"><span class="mini-t">LLM safety fine-tune</span><span class="pill tone-run">Running</span></div>
+              <div class="mini-row"><span class="mini-t">Data cleaning v2</span><span class="pill tone-bad">Failed</span></div>
+              <div class="mini-row"><span class="mini-t">Baseline XGBoost</span><span class="pill tone-ok">Complete</span></div>
+            </div>
+          </div>
+        </aside>
     </section>
 
-    <!-- Main screen -->
-    <section id="main" class="screen" hidden>
+    <!-- Main app -->
+    <section id="main" hidden>
       <header class="topbar">
-        <div>
-          <h1>Kaggle Monitor <span id="demo-badge" class="pill" hidden>Demo</span></h1>
-          <div id="updated" class="muted small">Not loaded yet</div>
-        </div>
+        <div class="brand-sm"><span class="mark"></span>Kaggle Monitor <span id="demo-badge" class="tag" hidden>Sample data</span></div>
         <div class="top-actions">
           <button id="refresh" class="icon-btn" aria-label="Refresh" title="Refresh">
-            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
           </button>
           <button id="open-settings" class="icon-btn" aria-label="Settings" title="Settings">
-            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
           </button>
+          <div class="user">
+            <button id="avatar-btn" class="avatar-btn" aria-label="Account menu"><span id="avatar">P</span></button>
+            <div id="user-menu" class="menu" hidden>
+              <div class="menu-name" id="menu-name"></div>
+              <button id="menu-settings" class="menu-item">Settings</button>
+              <button id="menu-signout" class="menu-item">Sign out</button>
+            </div>
+          </div>
         </div>
       </header>
 
-      <div id="summary" class="summary"></div>
-      <nav id="account-chips" class="chips" aria-label="Accounts"></nav>
-      <div id="quota" class="quota-wrap"></div>
-      <div class="toolbar">
-        <nav id="filter-chips" class="chips" aria-label="Filter"></nav>
-        <input id="search" type="search" placeholder="Search notebooks" aria-label="Search notebooks" />
+      <div class="shell">
+        <aside class="side">
+          <div class="side-h">Accounts</div>
+          <nav id="side-accounts" class="accts" aria-label="Accounts"></nav>
+          <div id="quota" class="quota-wrap"></div>
+        </aside>
+
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1 id="page-title">Your runs</h1>
+              <p class="muted small" id="page-sub"></p>
+            </div>
+            <span id="updated" class="muted small">Not loaded yet</span>
+          </div>
+          <p id="summary" class="summary"></p>
+          <div class="toolbar">
+            <nav id="filter-chips" class="tabs" aria-label="Filter by status"></nav>
+            <input id="search" type="search" placeholder="Search notebooks" aria-label="Search notebooks" />
+          </div>
+          <div id="errors"></div>
+          <table id="table" class="runs">
+            <thead><tr><th>Notebook</th><th>Status</th><th class="c-acct">Account</th><th>Started</th><th>Runtime</th><th>Version</th><th>Accelerator</th></tr></thead>
+            <tbody id="list"></tbody>
+          </table>
+          <p id="empty" class="empty" hidden></p>
+        </main>
       </div>
-      <div id="errors"></div>
-      <ul id="list" class="list"></ul>
-      <p id="empty" class="muted center" hidden>No notebooks to show.</p>
     </section>
   </div>
 
@@ -155,6 +210,6 @@
   </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>

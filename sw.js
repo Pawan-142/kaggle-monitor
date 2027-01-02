@@ -1,6 +1,6 @@
 // Service worker: offline app shell + notifications.
-const CACHE = 'km-v3';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js?v=12', 'demo.js?v=12', 'shared/monitor.js?v=12', 'lock.js?v=12', 'styles.css?v=12', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png'];
+const CACHE = 'km-v4';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js?v=13', 'demo.js?v=13', 'shared/monitor.js?v=13', 'lock.js?v=13', 'styles.css?v=13', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

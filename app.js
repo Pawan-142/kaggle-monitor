@@ -1,6 +1,6 @@
-import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=15';
-import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=15';
-import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js?v=15';
+import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=16';
+import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=16';
+import { createLogin, unlock, seal, open as openBox, exportKey, importKey, syncIds, makeBackup, readBackup } from './lock.js?v=16';
 
 // ---------- storage ----------
 const LS = {
@@ -58,6 +58,43 @@ async function saveAccounts() {
   if (DEMO || !S.key) return;
   LS.set('vault', await seal(S.key, S.accounts));
   LS.del('accounts');
+  pushSync();
+}
+
+// ---------- backup and sync ----------
+const HAS_SERVER = !DEMO && !NO_SERVER && !DIRECT;
+
+function currentBackup() {
+  return makeBackup(LS.get('lock', null), LS.get('vault', null));
+}
+
+async function syncCall(ids, method, body) {
+  const r = await fetch('api/sync/' + ids.id, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Sync-Secret': ids.secret },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.message || `Sync failed (${r.status})`);
+  return d;
+}
+
+let pushTimer = null;
+function pushSync() {
+  const ids = LS.get('sync', null);
+  if (!HAS_SERVER || !ids) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => syncCall(ids, 'PUT', { blob: currentBackup() }).catch((e) => toast('Sync: ' + e.message, 4000)), 400);
+}
+
+function applyBackup(b) {
+  if (LS.get('lock', null) && !confirm('Replace the login saved in this browser with the one from the backup?')) return false;
+  LS.set('lock', b.lock);
+  if (b.vault) LS.set('vault', b.vault);
+  else LS.del('vault');
+  LS.del('sk');
+  SS.del('sk');
+  return true;
 }
 const SS = {
   get: (k) => {
@@ -527,6 +564,7 @@ function renderLock() {
   $('#lock-submit').textContent = creating ? 'Create login' : 'Sign in';
   $('#lock-reset').hidden = creating;
   $('#try-demo').hidden = !creating;
+  $('#have-account').hidden = !creating;
   $('#lock-help').textContent = creating
     ? 'Your password stays on this phone and locks your saved Kaggle keys. There is no way to recover it, so keep it safe.'
     : '';
@@ -576,7 +614,70 @@ function signOut() {
   render();
 }
 
+function showRestore(on) {
+  $('#restore').hidden = !on;
+  $('#lock-form').hidden = on;
+  $('#lock-title').parentElement.querySelector('.auth-links').hidden = on;
+  $('#sync-signin').hidden = !HAS_SERVER;
+  $('#restore-h').textContent = HAS_SERVER ? 'Or restore from a backup' : 'Restore from a backup';
+  if (on && !HAS_SERVER) {
+    $('#restore-note').textContent =
+      'On the device where you set up your login, open Settings and tap Download backup. Open that file here, then sign in with the same password. Automatic sync between devices works once the app runs on your Cloudflare server.';
+  }
+  $('#lock-title').textContent = on ? 'Welcome back' : $('#lock-title').textContent;
+  $('#lock-sub').textContent = on ? 'Bring your login and Kaggle accounts to this device.' : $('#lock-sub').textContent;
+  if (!on) renderLock();
+}
+
+function restoreFromText(text) {
+  const err = $('#restore-err');
+  err.hidden = true;
+  try {
+    const b = readBackup(text);
+    if (!applyBackup(b)) return;
+    showRestore(false);
+    toast('Backup loaded. Sign in with your password.');
+    $('#lock-pass').focus();
+  } catch (e) {
+    err.textContent = e.message;
+    err.hidden = false;
+  }
+}
+
 function wireLock() {
+  $('#have-account').onclick = () => showRestore(true);
+  $('#restore-back').onclick = () => showRestore(false);
+  $('#restore-file').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (f) restoreFromText(await f.text());
+    e.target.value = '';
+  };
+  $('#restore-paste').onclick = () => restoreFromText($('#restore-text').value.trim());
+  $('#sync-signin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#ss-err');
+    err.hidden = true;
+    const btn = e.target.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      const name = $('#ss-name').value.trim();
+      const pass = $('#ss-pass').value;
+      const ids = await syncIds(name, pass);
+      const { blob } = await syncCall(ids, 'GET');
+      const key = await unlock(blob.lock, pass);
+      if (!key) throw new Error('No saved account matches that name and password.');
+      if (!applyBackup(blob)) return;
+      LS.set('sync', ids);
+      e.target.reset();
+      showRestore(false);
+      await afterUnlock(key, false);
+    } catch (ex) {
+      err.textContent = ex.message;
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-toggle-pass]');
     if (t) {
@@ -598,7 +699,26 @@ function wireLock() {
       if (!rec) {
         if (pass.length < 6) throw new Error('Use at least 6 characters.');
         if (pass !== $('#lock-pass2').value) throw new Error("The passwords don't match.");
-        const { record, key } = await createLogin($('#lock-name').value.trim().slice(0, 40), pass);
+        const name = $('#lock-name').value.trim().slice(0, 40);
+        if (HAS_SERVER) {
+          // Same name and password as a synced account: sign in to it instead of starting empty.
+          const ids = await syncIds(name, pass);
+          const found = await syncCall(ids, 'GET').catch(() => null);
+          if (found?.blob) {
+            const key = await unlock(found.blob.lock, pass);
+            if (key) {
+              LS.set('lock', found.blob.lock);
+              if (found.blob.vault) LS.set('vault', found.blob.vault);
+              LS.set('sync', ids);
+              await afterUnlock(key, keep);
+              toast('Signed in to your existing account');
+              $('#lock-form').reset();
+              return;
+            }
+          }
+          LS.set('sync', ids);
+        }
+        const { record, key } = await createLogin(name, pass);
         LS.set('lock', record);
         await afterUnlock(key, keep);
       } else {
@@ -631,6 +751,12 @@ function wireLock() {
       const { record, key } = await createLogin(rec.name, np);
       S.key = key;
       LS.set('lock', record);
+      const oldIds = LS.get('sync', null);
+      if (oldIds && HAS_SERVER) {
+        const ids = await syncIds(rec.name || '', np);
+        LS.set('sync', ids);
+        await syncCall(oldIds, 'DELETE').catch(() => {});
+      }
       await saveAccounts();
       const raw = await exportKey(key);
       SS.set('sk', raw);
@@ -871,7 +997,24 @@ async function syncAlerts() {
 }
 
 // ---------- events ----------
+function renderSync() {
+  const ids = LS.get('sync', null);
+  $('#sync-box').hidden = !HAS_SERVER;
+  $('#sync-note').textContent = DEMO
+    ? 'Backups and sync are turned off in the sample-data demo.'
+    : HAS_SERVER
+      ? 'Sync keeps your login and Kaggle accounts the same on every device. Everything is encrypted on this device with your app password before it reaches your server.'
+      : 'Download a backup here and open it on your other device. Automatic sync works once the app runs on your Cloudflare server.';
+  $('#sync-state').textContent = ids ? 'Sync is on. On another device, tap "I already have an account" and sign in with your name and password.' : 'Sync is off.';
+  $('#sync-on').hidden = !!ids;
+  $('#sync-pass-wrap').hidden = !!ids;
+  $('#sync-off').hidden = !ids;
+  $('#backup-download').disabled = DEMO;
+  $('#backup-copy').disabled = DEMO;
+}
+
 async function openSettings() {
+  renderSync();
   renderAccountList();
   $('#interval').value = String(S.settings.interval);
   $('#local-alerts').checked = !!S.settings.localAlerts;
@@ -976,6 +1119,51 @@ function wire() {
     $('#add-account').open = false;
     renderAccountList();
   });
+
+  $('#backup-download').onclick = () => {
+    const blob = new Blob([JSON.stringify(currentBackup(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `kaggle-monitor-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Backup downloaded');
+  };
+  $('#backup-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(currentBackup()));
+      toast('Backup copied. Paste it on your other device.');
+    } catch {
+      toast("Couldn't copy. Use Download backup instead.");
+    }
+  };
+  $('#sync-on').onclick = async (e) => {
+    const rec = LS.get('lock', null);
+    const pass = $('#sync-pass').value;
+    e.target.disabled = true;
+    try {
+      if (!rec || !(await unlock(rec, pass))) throw new Error('That password is wrong.');
+      const ids = await syncIds(rec.name || '', pass);
+      await syncCall(ids, 'PUT', { blob: currentBackup() });
+      LS.set('sync', ids);
+      $('#sync-pass').value = '';
+      toast('Sync is on');
+    } catch (ex) {
+      toast(ex.message, 4000);
+    } finally {
+      e.target.disabled = false;
+      renderSync();
+    }
+  };
+  $('#sync-off').onclick = async () => {
+    const ids = LS.get('sync', null);
+    if (ids) await syncCall(ids, 'DELETE').catch(() => {});
+    LS.del('sync');
+    renderSync();
+    toast('Sync is off. Your data is removed from the server.');
+  };
 
   $('#alerts-form').addEventListener('submit', async (e) => {
     e.preventDefault();

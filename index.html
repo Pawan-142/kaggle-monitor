@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div id="app">
@@ -38,8 +38,31 @@
             <p class="help" id="lock-help"></p>
           </form>
           <div class="auth-links">
+            <button id="have-account" class="link-btn" type="button">I already have an account</button>
             <button id="lock-reset" class="link-btn" type="button" hidden>Forgot password?</button>
             <button id="try-demo" class="link-btn" type="button">Try it with sample data</button>
+          </div>
+          <div id="restore" class="restore" hidden>
+            <form id="sync-signin" class="form" autocomplete="off" hidden>
+              <h2>Sign in from another device</h2>
+              <p class="muted small">Use the name and password you set up on your other device. Your saved accounts download encrypted and unlock here.</p>
+              <label>Your name <input id="ss-name" type="text" autocomplete="username" /></label>
+              <label>Password <input id="ss-pass" type="password" autocomplete="current-password" required /></label>
+              <p class="err" id="ss-err" hidden></p>
+              <button class="btn primary wide" type="submit">Sign in</button>
+            </form>
+            <div class="form">
+              <h2 id="restore-h">Restore from a backup</h2>
+              <p class="muted small" id="restore-note">On the device where you set up your login, open Settings and tap Download backup. Then open that file here and sign in with the same password.</p>
+              <label class="btn ghost wide file-btn">Open backup file<input id="restore-file" type="file" accept=".json,application/json,text/plain" hidden /></label>
+              <details>
+                <summary class="link-btn">Paste backup text instead</summary>
+                <textarea id="restore-text" rows="4" placeholder="Paste the text from Copy backup"></textarea>
+                <button class="btn ghost" id="restore-paste" type="button">Use this backup</button>
+              </details>
+              <p class="err" id="restore-err" hidden></p>
+              <button class="link-btn" id="restore-back" type="button">Back</button>
+            </div>
           </div>
         </div>
         <p class="auth-foot muted small">Not affiliated with Kaggle.</p>
@@ -187,6 +210,22 @@
       <h3>Recent alerts</h3>
       <ul id="alert-log" class="rows"></ul>
 
+      <h3>Use on other devices</h3>
+      <p class="muted small" id="sync-note"></p>
+      <div id="sync-box" class="form" hidden>
+        <div class="note" id="sync-state"></div>
+        <label id="sync-pass-wrap">Your app password <input id="sync-pass" type="password" autocomplete="current-password" /></label>
+        <div class="btn-row">
+          <button id="sync-on" class="btn primary" type="button">Turn on sync</button>
+          <button id="sync-off" class="btn ghost danger" type="button">Turn off sync</button>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button id="backup-download" class="btn ghost" type="button">Download backup</button>
+        <button id="backup-copy" class="btn ghost" type="button">Copy backup</button>
+      </div>
+      <p class="help" style="margin-top:8px">The backup is encrypted with your app password, so it's safe to keep in your files or email to yourself. Don't post it publicly.</p>
+
       <h3>App login</h3>
       <div class="btn-row">
         <button id="sign-out" class="btn ghost" type="button">Sign out</button>
@@ -210,6 +249,6 @@
   </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=15"></script>
+  <script type="module" src="app.js?v=16"></script>
 </body>
 </html>

@@ -141,7 +141,13 @@ input[type=search] { border-radius: 999px; padding: 8px 14px 8px 38px; font-size
 .acct[aria-pressed=true] .acct-n { color: #bdc1c6; }
 .acct.add { color: var(--link); border-style: dashed; }
 .plus { font-size: 18px; line-height: 1; width: 8px; text-align: center; }
-@media (max-width: 899px) { .side > .side-h:first-child { display: none; } }
+@media (max-width: 899px) {
+  .side > .side-h:first-child { display: none; }
+  .side { display: contents; }
+  #side-accounts { order: 1; padding: 12px 16px 0; }
+  .content { order: 2; }
+  .quota-wrap { order: 3; padding: 0 16px calc(32px + env(safe-area-inset-bottom)); margin-top: 0; }
+}
 @media (min-width: 900px) {
   .accts { flex-direction: column; gap: 2px; overflow: visible; margin-bottom: 24px; }
   .acct { border: 0; border-radius: 0 999px 999px 0; margin-left: -12px; padding: 8px 14px 8px 22px; min-height: 40px; }
@@ -168,7 +174,7 @@ input[type=search] { border-radius: 999px; padding: 8px 14px 8px 38px; font-size
 .q-reset { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
 
 /* ---------- content ---------- */
-.content { padding: 16px 16px calc(64px + env(safe-area-inset-bottom)); }
+.content { padding: 16px 16px 24px; }
 @media (min-width: 900px) { .content { padding: 28px 32px 64px; } }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .page-head p { margin: 2px 0 0; }
@@ -469,7 +475,7 @@ details[open] summary { margin-bottom: 12px; }
   <div id="toast" role="status" aria-live="polite"></div>
   <script>window.__KM_DEMO__=true;window.__KM_NO_SERVER__=true;</script>
 <script>(() => {
-  // public/shared/monitor.js?v=13
+  // public/shared/monitor.js?v=14
   var ACTIVE = /* @__PURE__ */ new Set(["QUEUED", "RUNNING", "CANCEL_REQUESTED"]);
   var TERMINAL = /* @__PURE__ */ new Set(["COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"]);
   var STATUS_META = {
@@ -566,7 +572,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     return text.replace(/\r/g, "").split("\n").slice(-maxLines).join("\n").trim();
   }
 
-  // public/demo.js?v=13
+  // public/demo.js?v=14
   var T0 = Date.now();
   var iso = (msAgo) => new Date(T0 - msAgo).toISOString();
   var MIN = 60 * 1e3;
@@ -629,7 +635,7 @@ ${String(k.failureMessage).slice(0, 140)}`;
     throw new Error("Unknown method");
   }
 
-  // public/lock.js?v=13
+  // public/lock.js?v=14
   var ITER = 31e4;
   var enc = { encode: (x) => new TextEncoder().encode(x) };
   var dec = { decode: (x) => new TextDecoder().decode(x) };
@@ -711,9 +717,9 @@ ${String(k.failureMessage).slice(0, 140)}`;
     settings: Object.assign({ interval: 60, localAlerts: true, accountFilter: "all", statusFilter: "all" }, LS.get("settings", {})),
     data: {},
     // accountId -> { kernels, quota, error, loadedAt }
-    seen: LS.get(DEMO ? "demo.seen" : "seen", {}),
+    seen: DEMO ? {} : LS.get("seen", {}),
     // accountId -> ref -> {status,lastRunTime}
-    hist: LS.get(DEMO ? "demo.hist" : "hist", {}),
+    hist: DEMO ? {} : LS.get("hist", {}),
     // ref -> [{status,lastRunTime,at,durationSec}]
     loading: false,
     lastLoad: null,
@@ -753,8 +759,8 @@ ${String(k.failureMessage).slice(0, 140)}`;
       }
     }
   };
-  var saveSeen = () => LS.set(DEMO ? "demo.seen" : "seen", S.seen);
-  var saveHist = () => LS.set(DEMO ? "demo.hist" : "hist", S.hist);
+  var saveSeen = () => !DEMO && LS.set("seen", S.seen);
+  var saveHist = () => !DEMO && LS.set("hist", S.hist);
   var $ = (s, r = document) => r.querySelector(s);
   var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function toast(msg, ms = 2600) {

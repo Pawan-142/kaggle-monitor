@@ -1,6 +1,6 @@
-import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=13';
-import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=13';
-import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js?v=13';
+import { statusMeta, fmtAgo, fmtDuration, eventKind, notifText, ACTIVE, TERMINAL, runDurationSec, pickForStatus, parseLog } from './shared/monitor.js?v=14';
+import { mockApi, DEMO_ACCOUNTS } from './demo.js?v=14';
+import { createLogin, unlock, seal, open as openBox, exportKey, importKey } from './lock.js?v=14';
 
 // ---------- storage ----------
 const LS = {
@@ -40,8 +40,8 @@ const S = {
   unlocked: DEMO,
   settings: Object.assign({ interval: 60, localAlerts: true, accountFilter: 'all', statusFilter: 'all' }, LS.get('settings', {})),
   data: {}, // accountId -> { kernels, quota, error, loadedAt }
-  seen: LS.get(DEMO ? 'demo.seen' : 'seen', {}), // accountId -> ref -> {status,lastRunTime}
-  hist: LS.get(DEMO ? 'demo.hist' : 'hist', {}), // ref -> [{status,lastRunTime,at,durationSec}]
+  seen: DEMO ? {} : LS.get('seen', {}), // accountId -> ref -> {status,lastRunTime}
+  hist: DEMO ? {} : LS.get('hist', {}), // ref -> [{status,lastRunTime,at,durationSec}]
   loading: false,
   lastLoad: null,
   timer: null,
@@ -82,8 +82,8 @@ const SS = {
     }
   },
 };
-const saveSeen = () => LS.set(DEMO ? 'demo.seen' : 'seen', S.seen);
-const saveHist = () => LS.set(DEMO ? 'demo.hist' : 'hist', S.hist);
+const saveSeen = () => !DEMO && LS.set('seen', S.seen);
+const saveHist = () => !DEMO && LS.set('hist', S.hist);
 
 // ---------- helpers ----------
 const $ = (s, r = document) => r.querySelector(s);
